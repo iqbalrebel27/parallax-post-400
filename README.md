@@ -1,4 +1,4 @@
-# PARALLAX POST — stamp the twin panels: 400 scenes, 16 worlds, 112 props, 3,906 differences, 13 mutations, 12 modes, 96 postcards, 400 stamps
+# PARALLAX POST — stamp the twin panels: 450 scenes, 18 worlds, 124 props, 4,380 differences, 14 mutations, 15 modes, 180 postcards, 450 stamps
 
 [![make.fun · best-spot-the-difference-game-20261215-0400](https://make.fun/badge/best-spot-the-difference-game-20261215-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
 [![make.fun rank](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/iqbalrebel27/parallax-post-400/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
@@ -12,26 +12,28 @@ gone. That one meter changes how brave you click, every second.
 
 ## The counting board (all honest, all from the code)
 
-- **400 scenes** — 16 worlds × 25 levels, **4 sub-layouts** rotating inside
+- **450 scenes** — 18 worlds × 25 levels, **4 sub-layouts** rotating inside
   each world (terraced bands, arc plaza with paved rings, a postmark
   medallion and a full front row, riverbank diagonal, cluster
   hamlets), so no two neighbouring scenes share a composition
-- **112 prop families** — distinct silhouettes (proven by alpha-channel
-  hash in `verify.mjs`), themed pools of 15–16 per world. Every scene
+- **124 prop families** — distinct silhouettes (proven by alpha-channel
+  hash in `verify.mjs`), themed pools of 15–18 per world. Every scene
   stages one **HERO prop at 1.72×** on a gold plinth with aura, sunburst
-  and sparkles; every prop stands on a pale plinth disc with a contact
-  shadow and keeps an anti-overlap clearing (audited: no clumps, twins
-  never near each other). Only the hero + 4 front props carry big name
-  plates (13px, hero 15px, zero overlaps, the same locked plates on
-  both panels so a label never leaks a difference); every other prop
-  wears just a small colour-coded glyph badge (gold star / pink heart /
-  cyan diamond / green disc) — clean, bright, colourful panels in all
-  16 worlds (backdrop luminance audited, no dark frames)
-- **3,906 differences** across the 400 scenes, in **13 mutation kinds**:
+  and sparkles; every other prop stands on natural footing (layered
+  contact shadow + ground tuft, no display plinth) and keeps an
+  anti-overlap clearing (audited: no clumps, twins never near each
+  other). Only the hero + 4 front props carry big name plates (13px,
+  hero 15px, zero overlaps, the same locked plates on both panels so a
+  label never leaks a difference); about half the props wear one big
+  colour-coded glyph badge (gold star / pink heart / cyan diamond /
+  green disc, repulsion-spaced so badges never stack) — clean, bright,
+  colourful panels in all 18 worlds (backdrop luminance audited, no
+  dark frames)
+- **4,380 differences** across the 450 scenes, in **14 mutation kinds**:
   vanished, extra, repainted, resized, mirrored, shifted, dotted,
   detail-off, tilted, swapped, doubled, shadow, glyph (the glyph flips to
-  the opposite shape+colour, so it reads at a glance)
-- **12 rule-changing modes** rotating by level: Curtain Call (right panel
+  the opposite shape+colour, so it reads at a glance), haloed
+- **15 rule-changing modes** rotating by level: Curtain Call (right panel
   curtained 1.2s every 6s), Drifting Post (unfound differences relocate
   every 8s), Mirror Post, Lantern Night (bright twilight, stars,
   fireflies and a big crescent moon; a comet-bright lantern spotlight
@@ -39,14 +41,19 @@ gone. That one meter changes how brave you click, every second.
   comparison stays fair), Express Rush,
   Chain Postage, Fragile Parcel, Festival Post (+2 differences), Loupe
   Lens, Flash Memory (frosted scene, stamp from memory), Echo Sonar,
-  Sepia Post — the full rule of the current mode is printed in the strip,
-  never truncated
-- **16 postmaster mascots**, a different silhouette per world, shown big
+  Sepia Post, Panel Swap (the panels trade sides every 12s), Double
+  Stamp (stamp BOTH panels within 6s to claim a find), Golden Hour (ink
+  drains, finds refill it, 1.5× points) — the full rule of the current
+  mode is printed in the strip, never truncated
+- **18 postmaster mascots**, a different silhouette per world, shown big
   on a gold postmark badge in the strip, with
   search / celebrate / hurt / hint poses
-- **96 postcards** with real thumbnails (hero prop, stamp and name plate
-  on every card), **400 scene stamps** (one per
-  scene) in a full album screen, **16 achievements**
+- **180 postcards** (10 per world), each one a real scene of that world
+  rendered as its thumbnail — same backdrop, same props, hero enlarged
+  (pixel-hash audited: all 180 distinct), **450 scene stamps** (one per
+  scene) in a full album screen, **20 achievements** (mode achievements
+  unlock only by actually clearing that mode; progress, postcards,
+  stamps and achievements accumulate in localStorage)
 
 ## How to play
 
@@ -62,19 +69,22 @@ rings appear on both panels; the centre counter shows how many remain).
 ## Verify it yourself
 
 `node verify.mjs` (headless Chrome) checks the counts from the code,
-hashes all 112 prop silhouettes and 16 mascot silhouettes for uniqueness,
-audits all 3,906 differences, proves ≤5 big locked labels per panel
-with zero overlaps or leaks in all 400 scenes, checks prop spacing,
+hashes all 124 prop silhouettes, 18 mascot silhouettes and all 180
+postcard thumbnails for uniqueness, audits all 4,380 differences,
+proves ≤5 big locked labels per panel with zero overlaps or leaks and
+~13 never-stacked glyph badges in all 450 scenes, checks prop spacing,
 twin separation, every world's backdrop brightness and the twilight
-lantern pool from real canvas pixels, takes the 4 screenshots from real renders
-(`?shot=1..4`), and plays with real input: correct/wrong clicks, hint,
-level clear, mirror-panel click, curtain coverage, drifting differences
-and keyboard stamping — zero console errors.
+lantern pool from real canvas pixels, takes the 4 screenshots from real
+renders (`?shot=1..4`), and plays with real input: correct/wrong
+clicks, hint, level clear, mirror-panel click, curtain coverage,
+drifting differences, panel swap, double stamp, golden-hour ink drain,
+localStorage persistence across reload and keyboard stamping — zero
+console errors.
 
 ## Layout
 
 `game/src/` is split one job per file: `data-worlds.js` (worlds, modes,
-mutations, postcards), `props.js` (112 prop painters), `mascots.js`,
+mutations, postcards), `props.js` (124 prop painters), `mascots.js`,
 `scene-gen.js` (seeded layouts), `mutations.js`, `modes.js`, `render.js`
 (backdrop + panels), `hud.js` (counting board, strip, album), `audio.js`,
 `shots.js` (staged frames), `game.js` (state, input, loop).

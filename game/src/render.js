@@ -271,7 +271,7 @@ PP.GLYPH_COLOURS = ['#f2c94c', '#f27ab0', '#4ad2e8', '#5fe08a'];
 PP.LABEL_FONT_MIN = 13;
 PP.HERO_SCALE = 1.72;
 PP.MAX_LABELS_PER_PANEL = 5;
-PP.GLYPH_BADGE_R = 6.2;
+PP.GLYPH_BADGE_R = 7.6; // fewer badges, each bigger and cleaner
 PP.labelRect = function(g, prop, x, y, s, originX, hero){
   var font = hero ? 15 : PP.LABEL_FONT_MIN;
   g.save();
@@ -386,17 +386,73 @@ PP.drawGlyphBadge = function(g, x, y, r, glyph){
     g.fillStyle='rgba(28,22,52,.92)'; PP.circ(g, x, y, 2.2*k); g.fill(); }
   g.restore();
 };
+// Badges on HALF the props only (even indices, never the hero or a
+// labelled prop — those carry the glyph inside their name plate):
+// ~13 big clean badges per panel instead of 30 small busy ones.
+// GLYPH mutations are steered onto badged props in mutations.js.
+PP.badgeIndices = function(scene){
+  var labelled = {};
+  PP.labeledIndices(scene).forEach(function(i){ labelled[i] = true; });
+  var out = [];
+  scene.objects.forEach(function(o, idx){
+    if(idx % 2 === 0 && idx !== scene.heroIndex && !labelled[idx]) out.push(idx);
+  });
+  // a GLYPH target is always badged, whatever its parity (also after
+  // Drifting Post relocates it) — among ~13 badges it never stands out
+  (scene.diffs || []).forEach(function(d){
+    if(d.kind === 'glyph' && !d.extra && out.indexOf(d.index) < 0)
+      out.push(d.index);
+  });
+  return out;
+};
+PP.badgePos = function(o){
+  var sc = o.s;
+  return {x: o.x + (o.x < 300 ? 25 : -25) * sc, y: o.y - 50 * sc};
+};
+// Badge positions with a repulsion pass: badges never stack on each
+// other (audited across all 450 scenes in verify.mjs).
+PP.badgePositions = function(scene, objects){
+  var idxs = PP.badgeIndices(scene), pos = {};
+  idxs.forEach(function(idx){
+    var o = objects[idx] || scene.objects[idx];
+    pos[idx] = PP.badgePos(o);
+  });
+  for(var pass = 0; pass < 24; pass++){
+    for(var i = 0; i < idxs.length; i++)
+      for(var j = i + 1; j < idxs.length; j++){
+        var a = pos[idxs[i]], b = pos[idxs[j]];
+        var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        if(d > 0.01 && d < 20){
+          var push = (20 - d) / 2, ux = dx / d, uy = dy / d;
+          a.x -= ux * push; a.y -= uy * push;
+          b.x += ux * push; b.y += uy * push;
+        } else if(d <= 0.01){ b.x += 10; b.y -= 10; }
+      }
+    idxs.forEach(function(idx){
+      var q = pos[idx];
+      q.x = Math.max(12, Math.min(PP.PANEL_W - 12, q.x));
+      q.y = Math.max(12, Math.min(PP.PANEL_H - 12, q.y));
+    });
+  }
+  return pos;
+};
 PP.drawPanelLabels = function(g, scene, objects, ox, oy, mirror){
   g.save(); g.beginPath(); g.rect(ox, oy, PP.PANEL_W, PP.PANEL_H); g.clip();
-  // small glyph badges first (all props, tucked on the shoulder so
-  // they never read as a dense icon grid), then the few big plates
+  var badged = {};
+  PP.badgeIndices(scene).forEach(function(i){ badged[i] = true; });
+  var badgePos = PP.badgePositions(scene, objects);
   objects.forEach(function(o, idx){
     if(o.hidden) return;
-    var hero = idx === scene.heroIndex;
-    var sc = o.s * (hero ? PP.HERO_SCALE : 1);
-    var px = mirror ? ox + (PP.PANEL_W - o.x) : ox + o.x;
-    PP.drawGlyphBadge(g, px + 24*sc, oy + o.y - 50*sc,
-      hero ? 8.5 : PP.GLYPH_BADGE_R, o.glyph);
+    if(idx >= scene.objects.length){ // EXTRA prop: badge it too
+      var px0 = mirror ? ox + (PP.PANEL_W - o.x) : ox + o.x;
+      PP.drawGlyphBadge(g, px0 + (o.x < 300 ? 25 : -25) * o.s,
+        oy + o.y - 50 * o.s, PP.GLYPH_BADGE_R, o.glyph);
+      return;
+    }
+    if(!badged[idx]) return;
+    var bp = badgePos[idx];
+    var px = mirror ? ox + (PP.PANEL_W - bp.x) : ox + bp.x;
+    PP.drawGlyphBadge(g, px, oy + bp.y, PP.GLYPH_BADGE_R, o.glyph);
   });
   PP.layoutLabels(g, scene, objects, ox, oy, mirror)
     .forEach(function(r){ PP.drawPropLabel(g, r); });
@@ -441,6 +497,12 @@ PP.drawPanelObjects = function(g, scene, objects, ox, oy, mirror){
       g.fillStyle='#ffe45e';
       [[-46,-96],[44,-104],[-58,-52],[56,-44],[0,-122]].forEach(function(q){
         PP.starPath(g, ox+o.x+q[0]*sc, oy+o.y+q[1]*sc, 6.5, 4, 0.32); g.fill(); });
+    }
+    if(o.halo){ // HALOED mutation: a gold halo ring over the prop
+      PP.ell(g, ox + o.x, oy + o.y - 74*sc, 17*sc, 6*sc);
+      g.strokeStyle = 'rgba(242,201,76,.95)'; g.lineWidth = 4.4*sc; g.stroke();
+      PP.ell(g, ox + o.x, oy + o.y - 74*sc, 17*sc, 6*sc);
+      g.strokeStyle = 'rgba(255,248,230,.8)'; g.lineWidth = 1.6*sc; g.stroke();
     }
     if(o.countMini){ // DOUBLED mutation: a mini twin beside the original
       PP.drawProp(g, prop, ox + o.x + 30*sc, oy + o.y + 2, sc*0.52,

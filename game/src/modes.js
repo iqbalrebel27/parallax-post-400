@@ -1,14 +1,17 @@
-// PARALLAX POST — the 12 rule-changing modes. Each one changes how you
+// PARALLAX POST — the 15 rule-changing modes. Each one changes how you
 // play AND shows a tell in the frame (curtain, frost, sonar ring, loupe…).
 'use strict';
 var PP = window.PP;
 
 PP.modeSetup = function(G){
   var m = G.scene.mode.id;
-  G.timeTotal = m==='rush' ? 55 : m==='sepia' ? 150 : 120;
+  G.timeTotal = m==='rush' ? 55 : m==='sepia' ? 150 : m==='twin' ? 150
+    : m==='swap' ? 135 : 120;
   G.time = G.timeTotal;
   G.strikesMax = m==='fragile' ? 2 : 3;
-  G.scoreMult = m==='rush' ? 2 : m==='echo' ? 0.5 : 1;
+  G.scoreMult = m==='rush' ? 2 : m==='echo' ? 0.5 : m==='golden' ? 1.5
+    : m==='twin' ? 1.25 : 1;
+  G.swapped = false; G.swapCycle = 0;      // panel swap state
   G.curtain = 0; G.curtainCycle = 0;      // curtain: 0 open, >0 covered
   G.wanderCycle = 0;                       // drifting diffs timer
   G.frost = 0; G.frostCycle = 0;           // flash memory frost
@@ -21,6 +24,13 @@ PP.modeSetup = function(G){
 PP.modeTick = function(G, dt){
   var m = G.scene.mode.id, events = [];
   if(m === 'night') G.nightT = (G.nightT || 0) + dt;
+  if(m === 'swap'){                        // panels trade sides every 12s
+    G.swapCycle += dt;
+    if(G.swapCycle >= 12){ G.swapCycle = 0; G.swapped = !G.swapped;
+      events.push('swap'); }
+  }
+  if(m === 'golden')                       // ink drains; finds refill it
+    G.ink = Math.max(0, G.ink - dt * 1.1);
   if(m === 'curtain'){
     G.curtainCycle += dt;
     var phase = G.curtainCycle % 6;

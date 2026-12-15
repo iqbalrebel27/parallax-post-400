@@ -30,9 +30,12 @@ PP.drawBanner = function(g, G){
   for(var x=8;x<1280;x+=22){ PP.circ(g,x,7,2.4); g.fill(); }
   PP.text(g,'✉ PARALLAX POST',12,22,25,'#fff8e6');
   PP.text(g,'finds ink the postmark · misses blot it',14,45,12.5,'#e0d6ff','left','normal');
-  PP.pill(g,326,5,628,46,'rgba(255,248,230,.12)','rgba(242,201,76,.65)');
-  PP.text(g,PP.countBoard(),640,20,14.5,'#f2c94c','center');
-  PP.text(g,'16 MASCOTS · 16 ACHIEVEMENTS · 4 LAYOUTS · KEYBOARD + MOUSE',640,40,12,'#e0d6ff','center');
+  PP.pill(g,302,5,676,46,'rgba(255,248,230,.12)','rgba(242,201,76,.65)');
+  PP.text(g,PP.countBoard(),640,20,15.5,'#f2c94c','center');
+  var cc = PP.counts();
+  PP.text(g,cc.mutations+' MUTATIONS · '+cc.stamps+' STAMPS · '+cc.mascots+
+    ' MASCOTS · '+cc.achievements+' ACHIEVEMENTS · '+cc.layouts+' LAYOUTS',
+    640,40,12.5,'#e0d6ff','center');
   PP.text(g,'SCORE ' + PP.fmtScore(G.score),1266,20,24,'#ffffff','right');
   PP.text(g,'BEST ' + PP.fmtScore(G.best) + '  ·  SCENE ' + G.level + '/' + PP.TOTAL_SCENES,
     1266,42,13.5,'#e0d6ff','right');
@@ -48,9 +51,10 @@ PP.drawCentreCounter = function(g, G){
   PP.text(g,'of '+G.scene.diffs.length,640,238,13,'#e0d6ff','center');
   PP.text(g,'FOUND '+found,640,260,12,'#2ecc71','center');
   // progress dots, one per difference
+  var dotStep = G.scene.diffs.length > 10 ? 11 : 14;
   G.scene.diffs.forEach(function(d,i){
-    var dx = 640 + (i%2?12:-12), dy = 282 + Math.floor(i/2)*14;
-    PP.circ(g,dx,dy,5.2);
+    var dx = 640 + (i%2?12:-12), dy = 280 + Math.floor(i/2)*dotStep;
+    PP.circ(g,dx,dy,4.8);
     PP.fillStroke(g, d.found ? '#2ecc71' : 'rgba(255,255,255,.22)',
       'rgba(255,255,255,.55)',1.3); });
   PP.text(g,'◀ ▶',640,102,17,'#b8a8e8','center');
@@ -58,61 +62,52 @@ PP.drawCentreCounter = function(g, G){
   PP.text(g,'PANELS',640,139,12,'#b8a8e8','center');
 };
 
+// Postcard thumbnail = the card's REAL scene, miniaturised: same
+// backdrop, same props at the same spots, hero enlarged. Cached per
+// card+state so the strip/album stay at full frame rate.
+PP._thumbCache = {};
 PP.drawPostcardThumb = function(g, card, x, y, w, h, owned){
-  var hue = card.hue;
-  g.save();
-  PP.rr(g,x,y,w,h,4);
-  g.fillStyle = owned ? 'hsl('+hue+',65%,78%)' : 'rgba(255,255,255,.10)'; g.fill();
-  g.strokeStyle = owned ? 'rgba(255,248,230,.9)' : 'rgba(255,255,255,.25)';
-  g.lineWidth = 1.4; g.stroke();
-  g.beginPath(); g.rect(x+2,y+2,w-4,h-4); g.clip();
-  if(owned){
-    var world = PP.WORLDS[card.world];
-    var sky = g.createLinearGradient(0,y,0,y+h);
-    sky.addColorStop(0,world.sky[0]); sky.addColorStop(1,world.sky[1]);
-    g.fillStyle = sky; g.fillRect(x,y,w,h);
-    PP.circ(g,x+w*0.22,y+h*0.26,Math.min(w,h)*0.13);
-    PP.fillStroke(g,world.sun,'rgba(90,70,30,.35)',1);
-    g.fillStyle='rgba(255,255,255,.85)';
-    PP.ell(g,x+w*0.68,y+h*0.24,w*0.2,h*0.09); g.fill();
-    PP.ell(g,x+w*0.8,y+h*0.18,w*0.13,h*0.07); g.fill();
-    g.fillStyle = world.far; g.beginPath(); g.moveTo(x,y+h*0.62);
-    g.lineTo(x+w*0.3,y+h*0.42); g.lineTo(x+w*0.58,y+h*0.6);
-    g.lineTo(x+w*0.82,y+h*0.46); g.lineTo(x+w,y+h*0.62);
-    g.lineTo(x+w,y+h); g.lineTo(x,y+h); g.closePath(); g.fill();
-    var gnd = g.createLinearGradient(0,y+h*0.66,0,y+h);
-    gnd.addColorStop(0,world.ground[0]); gnd.addColorStop(1,world.ground[1]);
-    g.fillStyle = gnd; g.fillRect(x,y+h*0.68,w,h*0.32);
-    // hero prop big enough to read at thumbnail size, feet on the name plate
-    PP.drawProp(g, PP.PROP_BY_ID[card.prop], x+w/2, y+h-9, Math.min(w,h)/40,
-      {glyph:null, shadow:'normal'});
-    PP.rr(g,x+w-14,y+2.5,11,13,2);
-    PP.fillStroke(g,'rgba(255,248,230,.97)','rgba(90,70,40,.5)',1);
-    PP.starPath(g,x+w-8.5,y+9,4,5,0.5); PP.fillStroke(g,'#e05260');
-    // name plate: the prop's locked label, readable on the postcard itself
-    PP.rr(g,x+2,y+h-12,w-4,10,4);
-    g.fillStyle='rgba(24,18,52,.92)'; g.fill();
-    g.strokeStyle='rgba(242,201,76,.8)'; g.lineWidth=1; g.stroke();
-    PP.text(g,PP.PROP_BY_ID[card.prop].name,x+w/2,y+h-6.8,
-      Math.max(8,Math.min(10,w/5.4)),'#ffffff','center');
-  } else {
-    // uncollected: the world's hues + the prop as a faint silhouette,
-    // so the album reads as a collection to complete, not empty boxes
-    var world2 = PP.WORLDS[card.world];
-    var sky2 = g.createLinearGradient(0,y,0,y+h);
-    sky2.addColorStop(0,'rgba(40,34,80,.9)'); sky2.addColorStop(1,'rgba(24,20,56,.95)');
-    g.fillStyle = sky2; g.fillRect(x,y,w,h);
-    g.fillStyle = 'hsla('+hue+',65%,60%,.28)'; g.fillRect(x,y+h*0.68,w,h*0.32);
-    g.save(); g.globalAlpha = 0.34;
-    PP.drawProp(g, PP.PROP_BY_ID[card.prop], x+w/2, y+h-9, Math.min(w,h)/40,
-      {glyph:null, shadow:'off', alt:'#8a86b8'});
-    g.restore();
-    PP.text(g,'?',x+w/2,y+h/2-2,16,'rgba(255,228,94,.85)','center');
-    PP.rr(g,x+2,y+h-12,w-4,10,4);
-    g.fillStyle='rgba(24,18,52,.85)'; g.fill();
-    PP.text(g,'· · ·',x+w/2,y+h-6.8,9,'rgba(255,255,255,.55)','center');
+  var key = card.level + ':' + (owned ? 1 : 0) + ':' + Math.round(w) + 'x' + Math.round(h);
+  var cv = PP._thumbCache[key];
+  if(!cv){
+    cv = document.createElement('canvas');
+    cv.width = Math.round(w * 2); cv.height = Math.round(h * 2);
+    var ctx = cv.getContext('2d'); ctx.scale(2, 2);
+    if(!card._scene) card._scene = PP.makeScene(card.level);
+    var scene = card._scene;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+    ctx.save(); ctx.scale(w / PP.PANEL_W, h / PP.PANEL_H);
+    PP.drawBackdropRaw(ctx, scene, 0, 0);
+    scene.objects.forEach(function(o, idx){
+      if(idx === scene.heroIndex) return;
+      PP.drawProp(ctx, PP.PROP_BY_ID[o.propId], o.x, o.y, o.s,
+        {flip:o.flip, glyph:null, shadow:'normal'});
+    });
+    var hero = scene.objects[scene.heroIndex];
+    PP.drawProp(ctx, PP.PROP_BY_ID[hero.propId], hero.x, hero.y,
+      hero.s * 1.55, {flip:hero.flip, glyph:null, shadow:'normal'});
+    ctx.restore();
+    if(!owned){
+      ctx.fillStyle = 'rgba(24,20,56,.52)'; ctx.fillRect(0, 0, w, h);
+      PP.text(ctx, '?', w/2, h/2 - 3, Math.max(11, h*0.42),
+        'rgba(255,228,94,.95)', 'center');
+    }
+    // stamp corner + scene plate: which real scene this card is
+    PP.rr(ctx, w-13, 2, 11, 13, 2);
+    PP.fillStroke(ctx, 'rgba(255,248,230,.97)', 'rgba(90,70,40,.5)', 1);
+    PP.starPath(ctx, w-7.5, 8.5, 4, 5, 0.5); PP.fillStroke(ctx, '#e05260');
+    PP.rr(ctx, 2, h-11, w-4, 9.5, 4);
+    ctx.fillStyle = 'rgba(24,18,52,.92)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(242,201,76,.8)'; ctx.lineWidth = 1; ctx.stroke();
+    PP.text(ctx, '✉ #' + card.level, w/2, h-6.2,
+      Math.max(7.5, Math.min(9.5, w/4.2)), '#ffffff', 'center');
+    ctx.restore();
+    PP.rr(ctx, 0.7, 0.7, w-1.4, h-1.4, 4);
+    ctx.strokeStyle = owned ? 'rgba(255,248,230,.95)' : 'rgba(255,255,255,.35)';
+    ctx.lineWidth = 1.4; ctx.stroke();
+    PP._thumbCache[key] = cv;
   }
-  g.restore();
+  g.drawImage(cv, x, y, w, h);
 };
 
 PP.drawStrip = function(g, G){
@@ -131,7 +126,7 @@ PP.drawStrip = function(g, G){
   PP.pill(g,4,y+47,104,17,'rgba(28,22,52,.95)','rgba(242,201,76,.65)');
   PP.text(g,mascot.name,56,y+55.8,12,'#fff8e6','center');
   // world / level / mode — the full rule on its own line, never truncated
-  PP.text(g,G.scene.world.name.toUpperCase()+' · SCENE '+G.level+'/400',116,y+12,17,'#ffffff');
+  PP.text(g,G.scene.world.name.toUpperCase()+' · SCENE '+G.level+'/'+PP.TOTAL_SCENES,116,y+12,17,'#ffffff');
   var chipW = Math.min(216,24+G.scene.mode.name.length*9.4);
   PP.pill(g,116,y+20,chipW,21,G.scene.mode.chip);
   PP.text(g,G.scene.mode.name,128,y+31,13.5,'#ffffff');
@@ -155,11 +150,12 @@ PP.drawStrip = function(g, G){
   for(var i=0;i<G.strikesMax;i++) hearts += i<G.strikes ? '🖤' : '❤️';
   PP.text(g,hearts,578,y+52,17,'#ffffff');
   PP.text(g,'HINTS '+'✦'.repeat(G.hints)+'·'.repeat(Math.max(0,3-G.hints)),656,y+52,16,'#ffe45e');
-  // this world's 6 postcards + album progress
-  var owned = G.postcardsOwned;
-  for(var k=0;k<6;k++){
-    var card = PP.POSTCARDS[G.scene.worldIndex*6+k];
-    PP.drawPostcardThumb(g, card, 790+k*47, y+6, 44, 36, owned.has(G.scene.worldIndex*6+k));
+  // this world's 10 postcards (real scene thumbnails) + album progress
+  var owned = G.postcardsOwned, pw = PP.POSTCARDS_PER_WORLD;
+  for(var k=0;k<pw;k++){
+    var card = PP.POSTCARDS[G.scene.worldIndex*pw+k];
+    PP.drawPostcardThumb(g, card, 788+k*28.4, y+4, 26, 34,
+      owned.has(G.scene.worldIndex*pw+k));
   }
   PP.text(g,'POSTCARDS '+owned.size+'/'+PP.POSTCARDS.length+
     ' · STAMPS '+G.stampsOwned.size+'/'+PP.TOTAL_SCENES,790,y+55,13.5,'#e0d6ff');
@@ -223,6 +219,18 @@ PP.drawModeOverlay = function(g, G, ox, oy, isRight){
       g.moveTo(fx2,fy2-8); g.lineTo(fx2,fy2+8); g.stroke(); }
     PP.pill(g,ox+196,oy+150,208,30,'rgba(58,110,160,.94)');
     PP.text(g,'FROSTED — STAMP FROM MEMORY',ox+300,oy+166,13,'#ffffff','center'); }
+  if(m === 'swap'){
+    PP.pill(g,ox+206,oy+8,188,22,'rgba(224,82,96,.94)');
+    PP.text(g, G.swapped ? '⇋ PANELS SWAPPED!' :
+      '⇋ SWAP IN '+Math.max(0,Math.ceil(12-G.swapCycle))+'s',
+      ox+300,oy+20,14,'#ffffff','center'); }
+  if(m === 'twin'){
+    PP.pill(g,ox+174,oy+8,252,22,'rgba(61,139,122,.94)');
+    PP.text(g,'✦ DOUBLE STAMP — BOTH PANELS',ox+300,oy+20,13,'#ffffff','center'); }
+  if(m === 'golden'){
+    g.fillStyle='rgba(242,180,60,.14)'; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
+    PP.pill(g,ox+206,oy+8,188,22,'rgba(185,130,30,.95)');
+    PP.text(g,'☀ GOLDEN HOUR ×1.5',ox+300,oy+20,14,'#ffffff','center'); }
   if(m === 'curtain' && isRight && G.curtain > 0){
     var cw = PP.PANEL_W * G.curtain;
     var cg = g.createLinearGradient(ox,0,ox+cw,0);
@@ -263,8 +271,8 @@ PP.drawNightOverlay = function(g, G, ox, oy){
   // (game.js) so names/glyphs stay fair. No dark frame, ever.
   g.fillStyle = 'rgba(38,42,110,.14)'; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
   var gr = g.createRadialGradient(ox+mx,oy+my,70,ox+mx,oy+my,340);
-  gr.addColorStop(0,'rgba(20,22,70,0)'); gr.addColorStop(0.45,'rgba(20,22,70,.12)');
-  gr.addColorStop(0.78,'rgba(18,20,64,.26)'); gr.addColorStop(1,'rgba(16,18,58,.38)');
+  gr.addColorStop(0,'rgba(20,22,70,0)'); gr.addColorStop(0.45,'rgba(20,22,70,.14)');
+  gr.addColorStop(0.78,'rgba(18,20,64,.30)'); gr.addColorStop(1,'rgba(16,18,58,.44)');
   g.fillStyle = gr; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
   var nrand = PP.rng(G.scene.backdropSeed * 3 + 7);
   for(var ns=0;ns<54;ns++){ var nsx=ox+6+nrand()*588, nsy=oy+6+nrand()*190;
@@ -281,7 +289,7 @@ PP.drawNightOverlay = function(g, G, ox, oy){
   // big warm pool of lantern light + double ring: the moving spot
   // reads instantly, comet-bright, without darkening the scene
   var warm = g.createRadialGradient(ox+mx,oy+my,6,ox+mx,oy+my,128);
-  warm.addColorStop(0,'rgba(255,214,120,.42)'); warm.addColorStop(1,'rgba(255,214,120,0)');
+  warm.addColorStop(0,'rgba(255,214,120,.58)'); warm.addColorStop(1,'rgba(255,214,120,0)');
   g.fillStyle = warm; PP.circ(g,ox+mx,oy+my,118); g.fill();
   PP.circ(g,ox+mx,oy+my,54); g.strokeStyle='rgba(255,228,94,.95)'; g.lineWidth=3.6; g.stroke();
   PP.circ(g,ox+mx,oy+my,65); g.strokeStyle='rgba(255,228,94,.5)'; g.lineWidth=2.2;
@@ -304,19 +312,20 @@ PP.drawAlbum = function(g, G){
     ' · SCENE STAMPS '+G.stampsOwned.size+'/'+PP.TOTAL_SCENES+
     ' · ACHIEVEMENTS '+G.achievementsOwned.size+'/'+PP.ACHIEVEMENTS.length,
     640,60,14,'#f2c94c','center');
-  for(var wi=0;wi<16;wi++){
-    var col = wi%8, row = Math.floor(wi/8);
-    var x = 26+col*156, y = 82+row*128;
-    PP.text(g,PP.WORLDS[wi].name.toUpperCase(),x+72,y,10.5,'#c9bfe8','center');
-    for(var k=0;k<6;k++){
-      PP.drawPostcardThumb(g, PP.POSTCARDS[wi*6+k],
-        x+(k%3)*49, y+10+Math.floor(k/3)*44, 45, 40, G.postcardsOwned.has(wi*6+k));
+  for(var wi=0;wi<PP.WORLDS.length;wi++){
+    var col = wi%6, row = Math.floor(wi/6);
+    var x = 16+col*210, y = 76+row*90;
+    PP.text(g,PP.WORLDS[wi].name.toUpperCase(),x+100,y,11.5,'#c9bfe8','center');
+    for(var k=0;k<PP.POSTCARDS_PER_WORLD;k++){
+      PP.drawPostcardThumb(g, PP.POSTCARDS[wi*PP.POSTCARDS_PER_WORLD+k],
+        x+2+(k%5)*41, y+7+Math.floor(k/5)*35, 38, 32,
+        G.postcardsOwned.has(wi*PP.POSTCARDS_PER_WORLD+k));
     }
   }
   // stamp strip: one mini stamp per scene, lit when collected
   PP.text(g,'SCENE STAMPS (1 PER SCENE)',640,352,12,'#c9bfe8','center');
   for(var s=0;s<PP.TOTAL_SCENES;s++){
-    var sx = 90 + (s%80)*13.8, sy = 368 + Math.floor(s/80)*17;
+    var sx = 72 + (s%90)*12.6, sy = 366 + Math.floor(s/90)*16;
     PP.rr(g,sx,sy,10,13,2);
     g.fillStyle = G.stampsOwned.has(s+1)
       ? 'hsl('+((s*37)%360)+',70%,62%)' : 'rgba(255,255,255,.13)';

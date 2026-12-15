@@ -1,4 +1,4 @@
-// PARALLAX POST — the 13 mutations. Panel B starts as an exact copy of
+// PARALLAX POST — the 14 mutations. Panel B starts as an exact copy of
 // panel A; each difference mutates a different object, so the answer key
 // can never be wrong. Every mutation is big enough to spot fairly.
 'use strict';
@@ -43,6 +43,7 @@ PP.applyOneMutation = function(scene, right, diff, rand){
     case 'glyph': // flip to the opposite shape+colour (star<->diamond,
       // heart<->disc): the most readable glyph change, never a near-miss
       obj.glyph = (base.glyph + 2) % 4; break;
+    case 'halo': obj.halo = true; break; // gold halo appears over the prop
   }
   diff.x = obj.x; diff.y = obj.y - 30*obj.s; diff.r = 42;
 };
@@ -64,6 +65,16 @@ PP.applyMutations = function(scene, rand){
   }
   for(var k=0; picked.length<scene.diffCount && k<order.length; k++)
     if(picked.indexOf(order[k])<0) picked.push(order[k]);
+  // GLYPH diffs must land on a badged prop (badges sit on even indices
+  // only — fewer, bigger, cleaner): swap kinds until the glyph target
+  // is badged, so the flipped badge is always actually drawn.
+  var glyphAt = kinds.indexOf('glyph');
+  if(glyphAt >= 0 && glyphAt < picked.length && picked[glyphAt] % 2 === 1){
+    for(var gm=0; gm<picked.length; gm++){
+      if(gm !== glyphAt && picked[gm] % 2 === 0){
+        var gtmp = kinds[glyphAt]; kinds[glyphAt] = kinds[gm]; kinds[gm] = gtmp;
+        break; } }
+  }
   scene.diffs = picked.map(function(idx, n){
     var kind = kinds[n % kinds.length];
     var diff = {index:idx, kind:kind, found:false,

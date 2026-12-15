@@ -11,6 +11,7 @@ var G = {
   hints: 3, time: 120, timeTotal: 120, scoreMult: 1, pose: 'search',
   state: 'play', scene: null, totalFound: 0, shotMode: false,
   postcardsOwned: new Set(), stampsOwned: new Set(), achievementsOwned: new Set(),
+  modeClears: new Set(), swapped: false, swapCycle: 0,
   particles: [], floaters: [], wrongMarks: [], hintMark: null, toast: null,
   mouse: {x:640, y:240, panelX:null, panelY:null, side:0},
   cursor: {x:300, y:190, side:0, active:false},
@@ -24,7 +25,8 @@ function saveProgress(){
   try{ localStorage.setItem('parallax-post-v1', JSON.stringify({
     level:G.level, score:G.score, best:G.best, totalFound:G.totalFound,
     postcards:[...G.postcardsOwned], stamps:[...G.stampsOwned],
-    achievements:[...G.achievementsOwned]})); }catch(e){}
+    achievements:[...G.achievementsOwned],
+    modeClears:[...G.modeClears]})); }catch(e){}
 }
 function loadProgress(){
   try{ var raw = localStorage.getItem('parallax-post-v1');
@@ -34,6 +36,7 @@ function loadProgress(){
     G.postcardsOwned = new Set(d.postcards||[]);
     G.stampsOwned = new Set(d.stamps||[]);
     G.achievementsOwned = new Set(d.achievements||[]);
+    G.modeClears = new Set(d.modeClears||[]);
   }catch(e){}
 }
 
@@ -65,6 +68,12 @@ function checkAchievements(){
   if(G.scene.worldIndex >= 1) unlock('world1');
   if(G.scene.worldIndex >= 7) unlock('world8');
   if(G.scene.worldIndex >= 15) unlock('world16');
+  if(G.scene.worldIndex >= 17) unlock('world18');
+  // mode achievements come from actually clearing that mode (persisted
+  // modeClears), never from collection counts
+  if(G.modeClears.has('swap')) unlock('swapace');
+  if(G.modeClears.has('twin')) unlock('twinace');
+  if(G.modeClears.has('golden')) unlock('goldace');
   if(G.postcardsOwned.size >= 12) unlock('cards12');
   if(G.postcardsOwned.size >= 48) unlock('cards48');
   if(G.stampsOwned.size >= 100) unlock('stamps100');
@@ -76,23 +85,30 @@ function burst(x, y, colour){
       t:0.7+Math.random()*0.4, colour:colour, r:2+Math.random()*3}); }
 }
 
+// Logical side 0 = original panel, 1 = mutated panel. PANEL SWAP trades
+// their physical positions; every mapping goes through physSide().
+function physSide(logical){ return G.swapped ? 1 - logical : logical; }
 function panelLocal(cx, cy){
   var L = PP.LAYOUT;
   if(cy < L.panelY || cy > L.panelY + PP.PANEL_H) return null;
-  if(cx >= L.leftX && cx < L.leftX + PP.PANEL_W)
-    return {side:0, x:cx - L.leftX, y:cy - L.panelY};
-  if(cx >= L.rightX && cx < L.rightX + PP.PANEL_W){
-    var x = cx - L.rightX;
-    if(G.scene.mode.id === 'mirror') x = PP.PANEL_W - x;
-    return {side:1, x:x, y:cy - L.panelY};
-  }
-  return null;
+  var phys = null, x = null;
+  if(cx >= L.leftX && cx < L.leftX + PP.PANEL_W){ phys = 0; x = cx - L.leftX; }
+  else if(cx >= L.rightX && cx < L.rightX + PP.PANEL_W){ phys = 1; x = cx - L.rightX; }
+  if(phys === null) return null;
+  var side = physSide(phys);
+  if(side === 1 && G.scene.mode.id === 'mirror') x = PP.PANEL_W - x;
+  return {side:side, x:x, y:cy - L.panelY};
 }
 function diffScreenPos(diff, side){
   var L = PP.LAYOUT;
   var x = diff.x;
   if(side === 1 && G.scene.mode.id === 'mirror') x = PP.PANEL_W - x;
-  return {x:(side ? L.rightX : L.leftX) + x, y:L.panelY + diff.y};
+  return {x:(physSide(side) ? L.rightX : L.leftX) + x, y:L.panelY + diff.y};
+}
+function sideScreenX(side, x){
+  var L = PP.LAYOUT;
+  var xx = (side === 1 && G.scene.mode.id === 'mirror') ? PP.PANEL_W - x : x;
+  return (physSide(side) ? L.rightX : L.leftX) + xx;
 }
 
 function stampAt(local){
@@ -108,15 +124,32 @@ function stampAt(local){
     var dist = Math.hypot(d.x - local.x, d.y - local.y);
     if(dist < bestDist){ bestDist = dist; best = d; }
   });
-  var sx = (local.side ? PP.LAYOUT.rightX : PP.LAYOUT.leftX) +
-    (local.side && G.scene.mode.id==='mirror' ? PP.PANEL_W - local.x : local.x);
+  var sx = sideScreenX(local.side, local.x);
   var sy = PP.LAYOUT.panelY + local.y;
+  if(best && bestDist <= 46 && G.scene.mode.id === 'twin' &&
+     best.halfSide === undefined){
+    // DOUBLE STAMP: first panel only half-claims; stamp the twin panel
+    // within 6s to complete the find
+    best.halfSide = local.side; best.halfT = 6;
+    G.pose = 'celebrate'; G.poseTimer = 0.7;
+    burst(sx, sy, '#f2c94c');
+    G.floaters.push({x:sx, y:sy-44, text:'HALF! STAMP THE TWIN!',
+      colour:'#ffe45e', t:1.3});
+    PP.Audio.hint();
+    return;
+  }
+  if(best && bestDist <= 46 && G.scene.mode.id === 'twin' &&
+     best.halfSide === local.side){
+    G.floaters.push({x:sx, y:sy-44, text:'OTHER PANEL!',
+      colour:'#ffe45e', t:1.1});
+    return;
+  }
   if(best && bestDist <= 46){
-    best.found = true; G.totalFound++;
+    best.found = true; best.halfSide = undefined; G.totalFound++;
     var pts = Math.round(250 * G.combo * (0.5 + G.ink/100) * G.scoreMult);
     G.score += pts; G.best = Math.max(G.best, G.score);
     G.combo = Math.min(9, G.combo + (G.scene.mode.id==='chain' ? 2 : 1));
-    G.ink = Math.min(100, G.ink + 12);
+    G.ink = Math.min(100, G.ink + (G.scene.mode.id==='golden' ? 22 : 12));
     G.pose = 'celebrate'; G.poseTimer = 1.1;
     G.hintMark = null;
     if(G.scene.mode.id === 'flash'){ G.frost = 0; G.frostCycle = 0; }
@@ -144,7 +177,9 @@ function levelClear(){
   var bonus = Math.round(G.time * 10 * G.scoreMult);
   G.score += bonus; G.best = Math.max(G.best, G.score);
   G.stampsOwned.add(G.level);
-  var cardIdx = G.scene.worldIndex*6 + (G.scene.local % 6);
+  var cardIdx = G.scene.worldIndex*PP.POSTCARDS_PER_WORLD +
+    (G.scene.local % PP.POSTCARDS_PER_WORLD);
+  G.modeClears.add(G.scene.mode.id);
   var newCard = !G.postcardsOwned.has(cardIdx);
   G.postcardsOwned.add(cardIdx);
   if(G.strikes === 0) unlock('flawless');
@@ -225,6 +260,9 @@ function update(dt){
       if(ev === 'sonar') PP.Audio.sonar();
       if(ev === 'wander') G.floaters.push({x:640,y:120,
         text:'A DIFFERENCE DRIFTED!',colour:'#c9b8ff',t:1.4});
+      if(ev === 'swap'){ PP.Audio.curtain();
+        G.floaters.push({x:640,y:120,text:'⇋ PANELS SWAPPED!',
+          colour:'#ff8a7a',t:1.4}); }
     });
   }
   if(G.state === 'clear' && !G.shotMode){
@@ -244,6 +282,10 @@ function update(dt){
   if(G.wanderFlash){ G.wanderFlash.t -= dt;
     if(G.wanderFlash.t <= 0) G.wanderFlash = null; }
   if(G.toast){ G.toast.t -= dt; if(G.toast.t <= 0) G.toast = null; }
+  if(G.scene) G.scene.diffs.forEach(function(d){
+    if(d.halfSide !== undefined && !G.shotMode){
+      d.halfT -= dt;
+      if(d.halfT <= 0) d.halfSide = undefined; } });
 }
 
 var loupeCanvas = document.createElement('canvas');
@@ -273,10 +315,13 @@ function render(now){
     g.fillStyle = '#fff8e6'; g.fill();
     g.strokeStyle = 'rgba(242,201,76,.8)'; g.lineWidth = 2; g.stroke(); });
   var mirror = scene.mode.id === 'mirror';
+  var leftObjs = G.swapped ? scene.rightObjects : scene.objects;
+  var rightObjs = G.swapped ? scene.objects : scene.rightObjects;
   PP.drawBackdrop(g, scene, L.leftX, L.panelY);
-  PP.drawPanelObjects(g, scene, scene.objects, L.leftX, L.panelY, false);
+  PP.drawPanelObjects(g, scene, leftObjs, L.leftX, L.panelY, false);
   PP.drawBackdrop(g, scene, L.rightX, L.panelY);
-  PP.drawPanelObjects(g, scene, scene.rightObjects, L.rightX, L.panelY, mirror);
+  PP.drawPanelObjects(g, scene, rightObjs, L.rightX, L.panelY,
+    mirror && !G.swapped);
   // found rings + hint + wrong marks on BOTH panels
   scene.diffs.forEach(function(d){
     if(!d.found) return;
@@ -298,9 +343,7 @@ function render(now){
   }
   if(G.hintMark){
     [0,1].forEach(function(side){
-      var hx = G.hintMark.x;
-      if(side===1 && mirror) hx = PP.PANEL_W - hx;
-      var px = (side?L.rightX:L.leftX)+hx, py = L.panelY+G.hintMark.y;
+      var px = sideScreenX(side, G.hintMark.x), py = L.panelY+G.hintMark.y;
       var pulse = 40 + Math.sin(now*0.008)*7;
       g.strokeStyle='rgba(255,228,94,.95)'; g.lineWidth=4.5; g.setLineDash([10,7]);
       PP.circ(g,px,py,pulse); g.stroke(); g.setLineDash([]);
@@ -309,31 +352,38 @@ function render(now){
     });
   }
   G.wrongMarks.forEach(function(m){
-    var mx = m.x;
-    if(m.side===1 && mirror) mx = PP.PANEL_W - mx;
-    var px = (m.side?L.rightX:L.leftX)+mx, py = L.panelY+m.y;
+    var px = sideScreenX(m.side, m.x), py = L.panelY+m.y;
     g.strokeStyle='rgba(224,82,96,.95)'; g.lineWidth=5; g.lineCap='round';
     g.beginPath(); g.moveTo(px-11,py-11); g.lineTo(px+11,py+11);
     g.moveTo(px+11,py-11); g.lineTo(px-11,py+11); g.stroke();
   });
   if(G.wanderFlash){
     [0,1].forEach(function(side){
-      var wx = G.wanderFlash.x;
-      if(side===1 && mirror) wx = PP.PANEL_W - wx;
-      PP.circ(g,(side?L.rightX:L.leftX)+wx,L.panelY+G.wanderFlash.y,48);
+      PP.circ(g,sideScreenX(side,G.wanderFlash.x),L.panelY+G.wanderFlash.y,48);
       g.strokeStyle='rgba(180,160,255,.9)'; g.lineWidth=4; g.stroke(); });
   }
+  // half-stamped DOUBLE STAMP finds: amber dashed ring, one panel only
+  scene.diffs.forEach(function(d){
+    if(d.found || d.halfSide === undefined) return;
+    var p = diffScreenPos(d, d.halfSide);
+    g.strokeStyle='rgba(242,201,76,.95)'; g.lineWidth=4; g.setLineDash([9,7]);
+    g.beginPath(); g.ellipse(p.x,p.y,34,31,0,0,6.2832); g.stroke();
+    g.setLineDash([]);
+    PP.pill(g,p.x-40,Math.max(L.panelY+4,p.y-62),80,22,'rgba(28,22,52,.92)',
+      'rgba(242,201,76,.85)');
+    PP.text(g,'HALF ✦',p.x,Math.max(L.panelY+15,p.y-51),13,'#ffe45e','center');
+  });
   // name plates + glyph badges redrawn over rings: a ring never covers a label
-  PP.drawPanelLabels(g, scene, scene.objects, L.leftX, L.panelY, false);
-  PP.drawPanelLabels(g, scene, scene.rightObjects, L.rightX, L.panelY, mirror);
-  PP.drawModeOverlay(g, G, L.leftX, L.panelY, false);
-  PP.drawModeOverlay(g, G, L.rightX, L.panelY, true);
+  PP.drawPanelLabels(g, scene, leftObjs, L.leftX, L.panelY, false);
+  PP.drawPanelLabels(g, scene, rightObjs, L.rightX, L.panelY, mirror && !G.swapped);
+  PP.drawModeOverlay(g, G, L.leftX, L.panelY, physSide(0) === 1);
+  PP.drawModeOverlay(g, G, L.rightX, L.panelY, physSide(1) === 1);
   if(scene.mode.id === 'night'){
     PP.drawNightOverlay(g, G, L.leftX, L.panelY);
     PP.drawNightOverlay(g, G, L.rightX, L.panelY);
     // labels glow back over the dark: dramatic scene, fair comparison
-    PP.drawPanelLabels(g, scene, scene.objects, L.leftX, L.panelY, false);
-    PP.drawPanelLabels(g, scene, scene.rightObjects, L.rightX, L.panelY, mirror);
+    PP.drawPanelLabels(g, scene, leftObjs, L.leftX, L.panelY, false);
+    PP.drawPanelLabels(g, scene, rightObjs, L.rightX, L.panelY, mirror && !G.swapped);
   }
   if(G.flashFx > 0){ g.fillStyle='rgba(255,255,255,'+(G.flashFx*1.6)+')';
     g.fillRect(0,0,1280,480); }
@@ -342,9 +392,7 @@ function render(now){
   if(scene.mode.id === 'loupe' && G.state === 'play') drawLoupe();
   // keyboard cursor crosshair
   if(G.cursor.active && G.state === 'play'){
-    var cx = G.cursor.x;
-    if(G.cursor.side===1 && mirror) cx = PP.PANEL_W - cx;
-    var px2 = (G.cursor.side?L.rightX:L.leftX)+cx, py2 = L.panelY+G.cursor.y;
+    var px2 = sideScreenX(G.cursor.side, G.cursor.x), py2 = L.panelY+G.cursor.y;
     g.strokeStyle='#ffe45e'; g.lineWidth=3;
     PP.circ(g,px2,py2,17); g.stroke();
     g.beginPath(); g.moveTo(px2-24,py2); g.lineTo(px2-8,py2);
@@ -400,4 +448,5 @@ window.__game = {
     PP.startLevel(G, modeId ? PP.MODES.filter(function(m){return m.id===modeId;})[0] : null); },
   forceWander: function(){ return PP.wanderOneDiff(G); },
   forceCurtain: function(){ G.curtainCycle = 5.4; PP.modeTick(G, 0.4); return G.curtain; },
+  forceSwap: function(){ G.swapCycle = 11.9; PP.modeTick(G, 0.2); return G.swapped; },
 };

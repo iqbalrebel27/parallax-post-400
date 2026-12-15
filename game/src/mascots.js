@@ -1,4 +1,4 @@
-// PARALLAX POST — 16 postmaster mascots, a different silhouette per world.
+// PARALLAX POST — 18 postmaster mascots, a different silhouette per world.
 // Poses: search (magnifier up), celebrate (arms up + stars), hurt (X eyes,
 // wobble), hint (pointing + lightbulb). Drawn feet-at-(0,0), ~64px tall.
 'use strict';
@@ -21,6 +21,8 @@ PP.MASCOTS = [
  {id:'hedgehog', name:'BRAMBLE',      body:'#8a6a4a', belly:'#f2e3c9', ears:'spikes'},
  {id:'deer',     name:'AUTUMN ANTLER',body:'#c98a5a', belly:'#f7ead2', ears:'antlers'},
  {id:'octopus',  name:'INKY EIGHT',   body:'#7a5af8', belly:'#d8ccff', ears:'tentacles'},
+ {id:'flamingo', name:'FIFI POST',    body:'#f27ab0', belly:'#ffe0ec', ears:'crest'},
+ {id:'meerkat',  name:'MILO LOOKOUT', body:'#d9a85c', belly:'#fff4e0', ears:'meerkat'},
 ];
 PP.MASCOT_BY_ID = {};
 PP.MASCOTS.forEach(function(m){ PP.MASCOT_BY_ID[m.id] = m; });
@@ -129,6 +131,20 @@ PP.drawMascot = function(g, mascot, x, y, s, pose){
     g.strokeStyle='rgba(255,248,230,.9)'; g.lineWidth=2.2;
     PP.circ(g,-8,-42,7.5); g.stroke(); PP.circ(g,8,-42,7.5); g.stroke();
     g.beginPath(); g.moveTo(-1,-42); g.lineTo(1,-42); g.stroke(); }
+  if(m.id === 'flamingo'){ // feather crest + long curved beak + one leg
+    [-14,-5,4].forEach(function(x,i){ PP.ell(g,x,-58-i*3,5,13);
+      PP.fillStroke(g, PP.shade(m.body,-18), 'rgba(40,30,60,.45)'); });
+    PP.poly(g,[10,-44,34,-36,11,-31]); PP.fillStroke(g,'#fff8e6','rgba(40,30,60,.5)');
+    PP.poly(g,[26,-39,34,-36,25,-33]); PP.fillStroke(g,'#22223a');
+    g.strokeStyle=PP.shade(m.body,-30); g.lineWidth=4; g.lineCap='round'; g.beginPath();
+    g.moveTo(14,-8); g.lineTo(22,2); g.lineTo(14,4); g.stroke(); }
+  if(m.id === 'meerkat'){ // small round ears, dark eye patches, upright tail
+    [-1,1].forEach(function(sd){ PP.circ(g, sd*16, -50, 6);
+      PP.fillStroke(g, PP.shade(m.body,-25), 'rgba(40,30,60,.5)');
+      PP.ell(g, sd*8, -42, 6.5, 5); PP.fillStroke(g,'rgba(90,60,30,.55)'); });
+    g.strokeStyle=PP.shade(m.body,-25); g.lineWidth=6; g.lineCap='round'; g.beginPath();
+    g.moveTo(18,-12); g.quadraticCurveTo(36,-18,34,-42); g.stroke();
+    PP.circ(g,34,-45,4.6); PP.fillStroke(g,'#5d3418'); }
   // face
   var ey = m.ears==='eyestalks' ? -63 : -42, ex = m.ears==='eyestalks' ? 12 : 8;
   [-1,1].forEach(function(sd){
