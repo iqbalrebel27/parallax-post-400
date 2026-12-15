@@ -15,7 +15,7 @@ var G = {
   mouse: {x:640, y:240, panelX:null, panelY:null, side:0},
   cursor: {x:300, y:190, side:0, active:false},
   curtain:0, curtainCycle:0, wanderCycle:0, frost:0, frostCycle:0,
-  sonar:0, sonarCycle:0, sonarQuad:null, flashFx:0, wanderFlash:null,
+  sonar:0, sonarCycle:0, sonarQuad:null, flashFx:0, wanderFlash:null, nightT:0,
   clearTimer: 0, poseTimer: 0, lastTickSec: -1,
 };
 

@@ -14,11 +14,13 @@ PP.modeSetup = function(G){
   G.frost = 0; G.frostCycle = 0;           // flash memory frost
   G.sonar = 0; G.sonarCycle = 0; G.sonarQuad = null;
   G.flashFx = 0;
+  G.nightT = 0;                            // wandering lantern clock
 };
 
 // Advance mode timers; returns events the game loop reacts to.
 PP.modeTick = function(G, dt){
   var m = G.scene.mode.id, events = [];
+  if(m === 'night') G.nightT = (G.nightT || 0) + dt;
   if(m === 'curtain'){
     G.curtainCycle += dt;
     var phase = G.curtainCycle % 6;

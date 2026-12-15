@@ -32,7 +32,9 @@ PP.applyOneMutation = function(scene, right, diff, rand){
       obj.propId = others[Math.floor(rand()*others.length)]; break;
     case 'count': obj.countMini = true; break;
     case 'shadow': obj.shadowGlow = true; break;
-    case 'glyph': obj.glyph = (base.glyph + 1 + Math.floor(rand()*3)) % 4; break;
+    case 'glyph': // flip to the opposite shape+colour (star<->diamond,
+      // heart<->disc): the most readable glyph change, never a near-miss
+      obj.glyph = (base.glyph + 2) % 4; break;
   }
   diff.x = obj.x; diff.y = obj.y - 30*obj.s; diff.r = 42;
 };

@@ -60,6 +60,40 @@ PP.drawBackdrop = function(g, scene, ox, oy){
     for(var r2=0;r2<9;r2++){ var rt = r2/8;
       g.beginPath(); g.moveTo(ox+30+rt*520, oy+322-rt*216);
       g.lineTo(ox+58+rt*520, oy+310-rt*216); g.stroke(); } }
+  if(scene.layout === 1){ // arc plaza paving: concentric rings, radial
+    // spokes and a postmark medallion fill the plaza floor (identical in
+    // both panels, drawn under the props, so it fakes no difference)
+    // dark under-stroke + cream top-stroke: readable on snow and on night
+    // grounds alike
+    [86,146,208,272].forEach(function(rad){
+      g.strokeStyle = 'rgba(70,54,110,.34)'; g.lineWidth = 5;
+      g.beginPath(); g.ellipse(ox+300, oy+332, rad, rad*0.40, 0, Math.PI, 2*Math.PI);
+      g.stroke();
+      g.strokeStyle = 'rgba(255,250,235,.50)'; g.lineWidth = 2.4;
+      g.beginPath(); g.ellipse(ox+300, oy+332, rad, rad*0.40, 0, Math.PI, 2*Math.PI);
+      g.stroke(); });
+    for(var sp=0;sp<9;sp++){ var sa = Math.PI + sp*Math.PI/8;
+      g.strokeStyle = 'rgba(70,54,110,.28)'; g.lineWidth = 4.4;
+      g.beginPath();
+      g.moveTo(ox+300+Math.cos(sa)*40, oy+332+Math.sin(sa)*16);
+      g.lineTo(ox+300+Math.cos(sa)*272, oy+332+Math.sin(sa)*109);
+      g.stroke();
+      g.strokeStyle = 'rgba(255,250,235,.38)'; g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(ox+300+Math.cos(sa)*40, oy+332+Math.sin(sa)*16);
+      g.lineTo(ox+300+Math.cos(sa)*272, oy+332+Math.sin(sa)*109);
+      g.stroke(); }
+    PP.circ(g, ox+300, oy+322, 27);
+    PP.fillStroke(g, 'rgba(255,248,230,.30)', 'rgba(255,250,235,.55)', 2.6);
+    PP.starPath(g, ox+300, oy+322, 15, 5, 0.5);
+    PP.fillStroke(g, 'rgba(242,201,76,.55)');
+    // planter dots along the inner ring
+    for(var pl=0;pl<12;pl++){ var pa = Math.PI + pl*Math.PI/11;
+      var px2 = ox+300+Math.cos(pa)*118, py2 = oy+332+Math.sin(pa)*47;
+      g.fillStyle = PP.shade(w.mid,-18); PP.circ(g, px2, py2, 6); g.fill();
+      g.fillStyle = ['#f27ab0','#ffe45e','#ffffff'][pl%3];
+      PP.circ(g, px2, py2-3, 3.2); g.fill(); }
+  }
   for(var d=0;d<150;d++){ var dx = ox+rand()*PP.PANEL_W, dy = oy+244+rand()*96;
     g.fillStyle = rand()<0.5 ? 'rgba(255,255,255,.35)' : 'rgba(60,50,30,.22)';
     PP.circ(g, dx, dy, 1.4+rand()*2); g.fill(); }
@@ -77,23 +111,32 @@ PP.drawBackdrop = function(g, scene, ox, oy){
   g.restore();
 };
 
+// Each glyph owns a colour as well as a shape, so a GLYPH difference reads
+// at a glance: gold star / pink heart / cyan diamond / green disc.
+PP.GLYPH_COLOURS = ['#f2c94c', '#f27ab0', '#4ad2e8', '#5fe08a'];
+
 PP.drawPropLabel = function(g, prop, x, y, s, glyph, originX){
   originX = originX || 0;
   g.save();
   g.font = 'bold ' + Math.max(7.5, 8.8*s) + 'px "Trebuchet MS",sans-serif';
-  var tw = g.measureText(prop.name).width + 22;
+  var tw = g.measureText(prop.name).width + 27;
   var lx = Math.max(originX + 3, Math.min(originX + PP.PANEL_W - tw - 3, x - tw/2));
-  PP.rr(g, lx, y + 4, tw, 12.5, 6);
-  g.fillStyle = 'rgba(28,22,52,.80)'; g.fill();
-  // locked glyph symbol inside the pill — the GLYPH mutation changes this
-  g.fillStyle = '#f2c94c';
-  var gx = lx + 9, gy = y + 10.2;
-  if(glyph === 0){ PP.starPath(g, gx, gy, 4.4, 5, 0.5); g.fill(); }
-  else if(glyph === 1){ PP.heartPath(g, gx, gy + 1, 3.4); g.fill(); }
-  else if(glyph === 2){ PP.poly(g,[gx,gy-4.4,gx+3.8,gy,gx,gy+4.4,gx-3.8,gy]); g.fill(); }
-  else { PP.circ(g, gx, gy, 3.4); g.fill(); }
+  PP.rr(g, lx, y + 3.5, tw, 14, 7);
+  g.fillStyle = 'rgba(28,22,52,.84)'; g.fill();
+  g.strokeStyle = 'rgba(255,248,230,.28)'; g.lineWidth = 1; g.stroke();
+  // locked glyph badge inside the pill — the GLYPH mutation flips this to
+  // the opposite shape+colour, big enough to spot while comparing panels
+  var gx = lx + 11, gy = y + 10.5;
+  PP.circ(g, gx, gy, 6.2);
+  g.fillStyle = 'rgba(255,248,230,.16)'; g.fill();
+  g.fillStyle = PP.GLYPH_COLOURS[glyph] || '#f2c94c';
+  if(glyph === 0){ PP.starPath(g, gx, gy, 5.6, 5, 0.5); g.fill(); }
+  else if(glyph === 1){ PP.heartPath(g, gx, gy + 1.2, 4.4); g.fill(); }
+  else if(glyph === 2){ PP.poly(g,[gx,gy-5.6,gx+4.8,gy,gx,gy+5.6,gx-4.8,gy]); g.fill(); }
+  else { PP.circ(g, gx, gy, 4.4); g.fill();
+    g.fillStyle = 'rgba(28,22,52,.85)'; PP.circ(g, gx, gy, 1.9); g.fill(); }
   g.fillStyle = '#fff8e6'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(prop.name, lx + tw/2 + 6, y + 10.8);
+  g.fillText(prop.name, lx + tw/2 + 8, y + 10.8);
   g.restore();
 };
 

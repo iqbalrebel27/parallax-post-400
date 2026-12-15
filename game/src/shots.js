@@ -34,7 +34,8 @@ PP.applyShot = function(G, n){
     .sort(function(a,b){ return G.scene.diffs[a].x - G.scene.diffs[b].x; });
   for(var k=0;k<s.found && k<order.length;k++)
     G.scene.diffs[order[Math.floor(k*order.length/s.found)]].found = true;
-  if(s.mode === 'night'){ G.mouse.panelX = 330; G.mouse.panelY = 190; }
+  if(s.mode === 'night'){ // lantern caught mid-drift, upper-right of centre
+    G.mouse.panelX = 358; G.mouse.panelY = 128; G.nightT = 0.9; }
   if(s.pose === 'hurt') G.wrongMarks = [{x:180, y:150, t:9}];
   if(s.pose === 'hint'){
     var open = G.scene.diffs.filter(function(d){ return !d.found; })[0];

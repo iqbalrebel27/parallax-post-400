@@ -24,16 +24,17 @@ PP.layoutPoints = function(layout, rand){
       xs.sort(function(a,b){return a-b;});
       xs.forEach(function(px){ pts.push({x:px, y:ry+(rand()-0.5)*10}); });
     });
-  } else if(layout === 1){ // arc plaza: props along concentric arcs
-    var arcs = [[120,7],[185,9],[255,11]];
+  } else if(layout === 1){ // arc plaza: tighter concentric arcs + a full
+    // front row, so the plaza floor never reads empty (still 30 props)
+    var arcs = [[108,6],[168,8],[232,10]];
     arcs.forEach(function(arc){
       for(i=0;i<arc[1];i++){ var t = i/(arc[1]-1);
         var ang = Math.PI*(0.08 + 0.84*t);
-        x = 300 + Math.cos(Math.PI-ang)*arc[0]*1.55 + (rand()-0.5)*18;
-        y = 330 - Math.sin(ang)*arc[0] + (rand()-0.5)*12;
-        pts.push({x:Math.max(40,Math.min(560,x)), y:Math.max(104,Math.min(326,y))}); }
+        x = 300 + Math.cos(Math.PI-ang)*arc[0]*1.32 + (rand()-0.5)*16;
+        y = 330 - Math.sin(ang)*arc[0] + (rand()-0.5)*10;
+        pts.push({x:Math.max(42,Math.min(558,x)), y:Math.max(104,Math.min(326,y))}); }
     });
-    pts.push({x:70+rand()*40,y:322},{x:490+rand()*40,y:322},{x:300,y:326});
+    for(i=0;i<6;i++) pts.push({x:62+i*95+(rand()-0.5)*22, y:320+(rand()-0.5)*8});
   } else if(layout === 2){ // riverbank diagonal: two banks along a stream
     for(i=0;i<30;i++){ var t2 = i/29;
       var side = i%2 ? 1 : -1;

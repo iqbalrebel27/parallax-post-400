@@ -4,6 +4,7 @@
 'use strict';
 var PP = window.PP;
 PP.LAYOUT = {bannerH:56, panelY:64, leftX:10, rightX:670, stripY:416};
+PP.MASCOT_STRIP_SCALE = 0.88; // ~67px tall in the strip, silhouette readable
 
 PP.text = function(g, str, x, y, size, colour, align, weight){
   g.save(); g.font = (weight||'bold') + ' ' + size + 'px "Trebuchet MS",Verdana,sans-serif';
@@ -87,16 +88,22 @@ PP.drawStrip = function(g, G){
   g.fillStyle = gr; g.fillRect(0,y,1280,480-y);
   g.fillStyle = '#f2c94c'; g.fillRect(0,y,1280,3);
   var mascot = PP.MASCOT_BY_ID[G.scene.world.mascot];
-  PP.drawMascot(g, mascot, 54, 479, 0.68, G.pose);
-  PP.pill(g,2,y+49,104,14,'rgba(28,22,52,.88)');
-  PP.text(g,mascot.name,54,y+56.5,8.5,'#fff8e6','center');
-  // world / level / mode
-  PP.text(g,G.scene.world.name.toUpperCase()+' · SCENE '+G.level+'/400',116,y+13,14,'#ffffff');
-  PP.text(g,'LAYOUT: '+PP.LAYOUTS[G.scene.layout].toUpperCase(),116,y+29,10.5,'#c9bfe8','left','normal');
-  PP.pill(g,116,y+38,Math.min(200,20+G.scene.mode.name.length*8.6),18,G.scene.mode.chip);
-  PP.text(g,G.scene.mode.name,126,y+47.5,11.5,'#ffffff');
-  PP.text(g,G.scene.mode.rule.length>25?G.scene.mode.rule.slice(0,24)+'…':G.scene.mode.rule,
-    322,y+47.5,9.5,'#c9bfe8','left','normal');
+  // mascot on a gold postmark badge, big enough to read its silhouette
+  PP.circ(g,56,y+30,31); PP.fillStroke(g,'rgba(255,248,230,.14)',
+    'rgba(242,201,76,.75)',2.2);
+  PP.circ(g,56,y+30,26.5); g.strokeStyle='rgba(242,201,76,.35)';
+  g.lineWidth=1.4; g.setLineDash([4,4]); g.stroke(); g.setLineDash([]);
+  PP.drawMascot(g, mascot, 56, 478, PP.MASCOT_STRIP_SCALE, G.pose);
+  PP.pill(g,2,y+49,108,15,'rgba(28,22,52,.92)','rgba(242,201,76,.5)');
+  PP.text(g,mascot.name,56,y+56.8,9.5,'#fff8e6','center');
+  // world / level / mode — the full rule on its own line, never truncated
+  PP.text(g,G.scene.world.name.toUpperCase()+' · SCENE '+G.level+'/400',116,y+12,14.5,'#ffffff');
+  var chipW = Math.min(200,20+G.scene.mode.name.length*8.6);
+  PP.pill(g,116,y+20,chipW,19,G.scene.mode.chip);
+  PP.text(g,G.scene.mode.name,126,y+30,11.5,'#ffffff');
+  PP.text(g,'· '+PP.LAYOUTS[G.scene.layout].toUpperCase(),
+    124+chipW,y+30,10,'#c9bfe8','left','normal');
+  PP.text(g,'▸ '+G.scene.mode.rule,116,y+53,11,'#e8e0ff','left','normal');
   // ink meter (the unique mechanic) + timer bar
   PP.text(g,'INK ×'+(0.5+G.ink/100).toFixed(1),452,y+14,13,'#f2c94c');
   PP.rr(g,452,y+22,190,13,6); g.fillStyle='rgba(255,255,255,.14)'; g.fill();
@@ -198,15 +205,40 @@ PP.drawModeOverlay = function(g, G, ox, oy, isRight){
   g.restore();
 };
 
+// The lantern never sits still: it drifts on a slow Lissajous path around
+// the player's anchor (mouse, else keyboard cursor, else panel centre), so
+// the lit pool keeps sweeping new props into view. Identical on both
+// panels, so it can never fake a difference.
+PP.nightSpot = function(G){
+  var ax = 300, ay = 180;
+  if(G.mouse.panelX !== null && G.mouse.panelX !== undefined){
+    ax = G.mouse.panelX; ay = G.mouse.panelY;
+  } else if(G.cursor && G.cursor.active){ ax = G.cursor.x; ay = G.cursor.y; }
+  var t = G.nightT || 0;
+  return {x: Math.max(56, Math.min(PP.PANEL_W-56, ax + Math.sin(t*0.7)*72)),
+          y: Math.max(52, Math.min(PP.PANEL_H-52, ay + Math.cos(t*0.53)*44))};
+};
+
 PP.drawNightOverlay = function(g, G, ox, oy){
   g.save(); g.beginPath(); g.rect(ox,oy,PP.PANEL_W,PP.PANEL_H); g.clip();
-  var mx = G.mouse.panelX !== null && G.mouse.panelX !== undefined ? G.mouse.panelX : 300;
-  var my = G.mouse.panelY !== null && G.mouse.panelY !== undefined ? G.mouse.panelY : 180;
-  var gr = g.createRadialGradient(ox+mx,oy+my,60,ox+mx,oy+my,270);
-  gr.addColorStop(0,'rgba(10,10,40,0)'); gr.addColorStop(0.55,'rgba(10,10,40,.26)');
-  gr.addColorStop(1,'rgba(8,8,36,.60)');
+  var spot = PP.nightSpot(G), mx = spot.x, my = spot.y;
+  var gr = g.createRadialGradient(ox+mx,oy+my,54,ox+mx,oy+my,278);
+  gr.addColorStop(0,'rgba(10,10,40,0)'); gr.addColorStop(0.55,'rgba(10,10,40,.30)');
+  gr.addColorStop(1,'rgba(8,8,36,.64)');
   g.fillStyle = gr; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
-  PP.circ(g,ox+mx,oy+my,44); g.strokeStyle='rgba(255,228,94,.85)'; g.lineWidth=3; g.stroke();
+  // warm pool of lantern light + double ring so the moving spot reads fast
+  var warm = g.createRadialGradient(ox+mx,oy+my,6,ox+mx,oy+my,86);
+  warm.addColorStop(0,'rgba(255,214,120,.20)'); warm.addColorStop(1,'rgba(255,214,120,0)');
+  g.fillStyle = warm; PP.circ(g,ox+mx,oy+my,86); g.fill();
+  PP.circ(g,ox+mx,oy+my,46); g.strokeStyle='rgba(255,228,94,.95)'; g.lineWidth=3.4; g.stroke();
+  PP.circ(g,ox+mx,oy+my,56); g.strokeStyle='rgba(255,228,94,.45)'; g.lineWidth=2;
+  g.setLineDash([7,7]); g.stroke(); g.setLineDash([]);
+  // little lantern riding the top of the ring
+  PP.rr(g,ox+mx-8,oy+my-64,16,20,5);
+  PP.fillStroke(g,'#ffe45e','rgba(40,30,60,.75)',2);
+  g.strokeStyle='rgba(40,30,60,.75)'; g.lineWidth=2.4; g.beginPath();
+  g.arc(ox+mx,oy+my-64,6,Math.PI,0); g.stroke();
+  PP.starPath(g,ox+mx,oy+my-54,5,5,0.5); PP.fillStroke(g,'#e08a2e');
   PP.pill(g,ox+222,oy+8,156,22,'rgba(42,42,110,.94)');
   PP.text(g,'★ LANTERN NIGHT',ox+300,oy+20,12.5,'#ffe45e','center');
   g.restore();

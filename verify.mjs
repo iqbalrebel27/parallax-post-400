@@ -183,6 +183,52 @@ const wander = await page.evaluate(() => {
 console.log('wander ->', JSON.stringify(wander));
 check('unfound difference drifts to new object', wander.moved && wander.changed);
 
+// --- the five polish fixes, checked from the code itself ---
+await page.goto(url('?level=40&mode=night'), { waitUntil: 'load' }); await wait(450);
+const polish = await page.evaluate(() => {
+  const PP = window.__game.PP, G = window.__game.G;
+  const cv = document.createElement('canvas').getContext('2d');
+  cv.font = 'normal 11px "Trebuchet MS",Verdana,sans-serif';
+  const ruleMax = Math.max(...PP.MODES.map(m => cv.measureText('▸ ' + m.rule).width));
+  const arc = PP.layoutPoints(1, PP.rng(12345));
+  let glyphDiffs = 0, glyphOpposite = 0;
+  for (let l = 1; l <= PP.TOTAL_SCENES; l++) {
+    const s = PP.makeScene(l);
+    s.diffs.filter(d => d.kind === 'glyph').forEach(d => {
+      glyphDiffs++;
+      if (s.rightObjects[d.index].glyph === (s.objects[d.index].glyph + 2) % 4)
+        glyphOpposite++;
+    });
+  }
+  G.mouse.panelX = 300; G.mouse.panelY = 180; G.nightT = 0;
+  const spot0 = PP.nightSpot(G);
+  PP.modeTick(G, 1.6);
+  const spot1 = PP.nightSpot(G);
+  return { ruleMax, mascotScale: PP.MASCOT_STRIP_SCALE,
+    arcCount: arc.length, arcFrontRow: arc.filter(p => p.y >= 308).length,
+    glyphDiffs, glyphOpposite, glyphColours: new Set(PP.GLYPH_COLOURS).size,
+    spotMoved: Math.hypot(spot1.x - spot0.x, spot1.y - spot0.y) };
+});
+console.log('polish', JSON.stringify(polish));
+check('full mode rule fits strip (no truncation)', polish.ruleMax < 332,
+  Math.round(polish.ruleMax) + 'px of 332px');
+check('mascot strip scale readable', polish.mascotScale >= 0.85, String(polish.mascotScale));
+check('arc plaza dense: 30 props, full front row',
+  polish.arcCount === 30 && polish.arcFrontRow >= 6,
+  polish.arcCount + ' props, front row ' + polish.arcFrontRow);
+check('glyph diffs flip to opposite shape+colour',
+  polish.glyphDiffs > 200 && polish.glyphOpposite === polish.glyphDiffs &&
+  polish.glyphColours === 4,
+  polish.glyphOpposite + '/' + polish.glyphDiffs + ' opposite');
+check('lantern spotlight drifts, not static centre', polish.spotMoved > 25,
+  Math.round(polish.spotMoved) + 'px in 1.6s');
+// night mode still stamps with a real click while the lantern drifts
+await click(await page.evaluate(() => window.__game.diffScreen(0, 0)));
+const sNight = await page.evaluate(() => ({
+  found: window.__game.G.scene.diffs.filter(d => d.found).length,
+  strikes: window.__game.G.strikes }));
+check('night click finds diff', sNight.found === 1 && sNight.strikes === 0);
+
 // keyboard play: cursor + Enter stamps
 await page.goto(url('?level=5'), { waitUntil: 'load' }); await wait(450);
 await page.evaluate(() => { const g2 = window.__game;

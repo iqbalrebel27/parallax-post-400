@@ -13,20 +13,27 @@ gone. That one meter changes how brave you click, every second.
 ## The counting board (all honest, all from the code)
 
 - **400 scenes** — 16 worlds × 25 levels, **4 sub-layouts** rotating inside
-  each world (terraced bands, arc plaza, riverbank diagonal, cluster
+  each world (terraced bands, arc plaza with paved rings, a postmark
+  medallion and a full front row, riverbank diagonal, cluster
   hamlets), so no two neighbouring scenes share a composition
 - **112 prop families** — distinct silhouettes (proven by alpha-channel
   hash in `verify.mjs`), themed pools of 15–16 per world, labels locked to
-  their objects with a glyph symbol in every label pill
+  their objects with a colour-coded glyph badge in every label pill (gold
+  star / pink heart / cyan diamond / green disc)
 - **3,506 differences** across the 400 scenes, in **13 mutation kinds**:
   vanished, extra, repainted, resized, mirrored, shifted, dotted,
-  detail-off, tilted, swapped, doubled, shadow, glyph
+  detail-off, tilted, swapped, doubled, shadow, glyph (the glyph flips to
+  the opposite shape+colour, so it reads at a glance)
 - **12 rule-changing modes** rotating by level: Curtain Call (right panel
   curtained 1.2s every 6s), Drifting Post (unfound differences relocate
-  every 8s), Mirror Post, Lantern Night, Express Rush, Chain Postage,
-  Fragile Parcel, Festival Post (+2 differences), Loupe Lens, Flash
-  Memory (frosted scene, stamp from memory), Echo Sonar, Sepia Post
-- **16 postmaster mascots**, a different silhouette per world, with
+  every 8s), Mirror Post, Lantern Night (the lantern spotlight drifts
+  around your cursor, sweeping new props into the light), Express Rush,
+  Chain Postage, Fragile Parcel, Festival Post (+2 differences), Loupe
+  Lens, Flash Memory (frosted scene, stamp from memory), Echo Sonar,
+  Sepia Post — the full rule of the current mode is printed in the strip,
+  never truncated
+- **16 postmaster mascots**, a different silhouette per world, shown big
+  on a gold postmark badge in the strip, with
   search / celebrate / hurt / hint poses
 - **96 postcards** with real thumbnails, **400 scene stamps** (one per
   scene) in a full album screen, **16 achievements**
