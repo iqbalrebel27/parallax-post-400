@@ -936,15 +936,18 @@ PP.drawProp = function(g, prop, x, y, s, opts){
   var c1 = opts.alt || prop.c1, c2 = opts.alt ? PP.shade(opts.alt, 55) : prop.c2;
   g.save(); g.translate(x, y);
   if(opts.shadow !== 'off'){
-    // layered contact shadow: wide soft pool + dark core, offset from the
-    // light, so every prop sits IN the scene instead of on it. Position-
-    // seeded ground tuft (same in both panels) grounds the feet.
+    // Every prop stands on a pale plinth disc with a layered contact
+    // shadow (wide soft pool + dark core): grounded and shadowed,
+    // never floating, never abstract. Position-seeded ground tuft
+    // (same in both panels) finishes the feet.
     var seed = Math.abs(Math.round(x*7 + y*13)) % 5;
-    PP.ell(g, 4*s, 4*s, 31*s, 7.5*s);
-    g.fillStyle = opts.shadow === 'glow' ? 'rgba(224,82,96,.4)' : 'rgba(30,25,55,.20)';
+    PP.ell(g, 0, 4.5*s, 33*s, 8*s);
+    PP.fillStroke(g, 'rgba(255,248,230,.42)', 'rgba(255,248,230,.55)', 1.4*s);
+    PP.ell(g, 4*s, 4*s, 29*s, 7*s);
+    g.fillStyle = opts.shadow === 'glow' ? 'rgba(224,82,96,.55)' : 'rgba(30,25,55,.26)';
     g.fill();
-    PP.ell(g, 2*s, 3*s, 24*s, 5.5*s);
-    g.fillStyle = opts.shadow === 'glow' ? 'rgba(224,82,96,.6)' : 'rgba(26,20,50,.38)';
+    PP.ell(g, 2*s, 3*s, 22*s, 5.2*s);
+    g.fillStyle = opts.shadow === 'glow' ? 'rgba(224,82,96,.78)' : 'rgba(26,20,50,.46)';
     g.fill();
     g.strokeStyle = 'rgba(46,90,52,.55)'; g.lineWidth = 2*s; g.lineCap='round';
     for(var tu=0;tu<5;tu++){ var tx2 = (-22+tu*11+seed)*s;
@@ -971,10 +974,11 @@ PP.drawProp = function(g, prop, x, y, s, opts){
     }
   }
   if(opts.pattern){
-    g.fillStyle = 'rgba(255,255,255,.92)';
-    [[-16,-18],[0,-30],[16,-18],[-8,-44],[10,-46],[0,-10]].forEach(function(q){
-      PP.circ(g, q[0], q[1], 4.6); g.fill();
-      g.strokeStyle = 'rgba(40,30,60,.5)'; g.lineWidth = 1.4; g.stroke(); });
+    // big two-tone polka dots: unmistakable at thumbnail size
+    [[-16,-18],[0,-30],[16,-18],[-8,-44],[10,-46],[0,-10]].forEach(function(q,i){
+      PP.circ(g, q[0], q[1], 5.8);
+      PP.fillStroke(g, i%2 ? '#ffe45e' : 'rgba(255,255,255,.95)',
+        'rgba(40,30,60,.55)', 1.6); });
   }
   g.restore();
   // glyph lives inside the label pill (render.js), not as a floating badge

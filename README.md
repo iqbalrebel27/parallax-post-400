@@ -1,4 +1,4 @@
-# PARALLAX POST — stamp the twin panels: 400 scenes, 16 worlds, 112 props, 3,506 differences, 13 mutations, 12 modes, 96 postcards, 400 stamps
+# PARALLAX POST — stamp the twin panels: 400 scenes, 16 worlds, 112 props, 3,906 differences, 13 mutations, 12 modes, 96 postcards, 400 stamps
 
 [![make.fun · best-spot-the-difference-game-20261215-0400](https://make.fun/badge/best-spot-the-difference-game-20261215-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
 [![make.fun rank](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/iqbalrebel27/parallax-post-400/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
@@ -18,20 +18,25 @@ gone. That one meter changes how brave you click, every second.
   hamlets), so no two neighbouring scenes share a composition
 - **112 prop families** — distinct silhouettes (proven by alpha-channel
   hash in `verify.mjs`), themed pools of 15–16 per world. Every scene
-  stages one **HERO prop at 1.58×** on a gold plinth with aura, sunburst
-  and sparkles; only the hero + 5 front props carry big name plates
-  (≥10.5px, hero 13px, zero overlaps audited across all 400 scenes),
-  every other prop wears just its colour-coded glyph badge (gold star /
-  pink heart / cyan diamond / green disc) — clean, colourful panels
-- **3,506 differences** across the 400 scenes, in **13 mutation kinds**:
+  stages one **HERO prop at 1.72×** on a gold plinth with aura, sunburst
+  and sparkles; every prop stands on a pale plinth disc with a contact
+  shadow and keeps an anti-overlap clearing (audited: no clumps, twins
+  never near each other). Only the hero + 4 front props carry big name
+  plates (13px, hero 15px, zero overlaps, the same locked plates on
+  both panels so a label never leaks a difference); every other prop
+  wears just a small colour-coded glyph badge (gold star / pink heart /
+  cyan diamond / green disc) — clean, bright, colourful panels in all
+  16 worlds (backdrop luminance audited, no dark frames)
+- **3,906 differences** across the 400 scenes, in **13 mutation kinds**:
   vanished, extra, repainted, resized, mirrored, shifted, dotted,
   detail-off, tilted, swapped, doubled, shadow, glyph (the glyph flips to
   the opposite shape+colour, so it reads at a glance)
 - **12 rule-changing modes** rotating by level: Curtain Call (right panel
   curtained 1.2s every 6s), Drifting Post (unfound differences relocate
-  every 8s), Mirror Post, Lantern Night (deep indigo dark, stars, fireflies and a crescent moon;
-  the lantern spotlight drifts around your cursor, labels glow back
-  over the dark so comparison stays fair), Express Rush,
+  every 8s), Mirror Post, Lantern Night (bright twilight, stars,
+  fireflies and a big crescent moon; a comet-bright lantern spotlight
+  drifts around your cursor and every prop stays visible, so
+  comparison stays fair), Express Rush,
   Chain Postage, Fragile Parcel, Festival Post (+2 differences), Loupe
   Lens, Flash Memory (frosted scene, stamp from memory), Echo Sonar,
   Sepia Post — the full rule of the current mode is printed in the strip,
@@ -58,9 +63,10 @@ rings appear on both panels; the centre counter shows how many remain).
 
 `node verify.mjs` (headless Chrome) checks the counts from the code,
 hashes all 112 prop silhouettes and 16 mascot silhouettes for uniqueness,
-audits all 3,506 differences, proves ≤6 big labels per panel with zero
-overlaps in all 400 scenes and measures the night darkness from real
-canvas pixels, takes the 4 screenshots from real renders
+audits all 3,906 differences, proves ≤5 big locked labels per panel
+with zero overlaps or leaks in all 400 scenes, checks prop spacing,
+twin separation, every world's backdrop brightness and the twilight
+lantern pool from real canvas pixels, takes the 4 screenshots from real renders
 (`?shot=1..4`), and plays with real input: correct/wrong clicks, hint,
 level clear, mirror-panel click, curtain coverage, drifting differences
 and keyboard stamping — zero console errors.

@@ -32,7 +32,7 @@ const check = (name, ok, detail) => {
 
 // --- 4 staged frames: distinct world/mode/pose/state, real renders ---
 const shotNames = ['1-cover-festival.jpg', '2-mirror-snowcap.jpg',
-  '3-lantern-night.jpg', '4-chain-circus.jpg'];
+  '3-lantern-night.jpg', '4-chain-candy.jpg'];
 const frames = [];
 for (let i = 0; i < 4; i++) {
   await page.goto(url('?shot=' + (i + 1)), { waitUntil: 'load' });
@@ -106,8 +106,8 @@ const diffAudit = await page.evaluate(() => {
     minKind: Math.min(...Object.values(kinds)) };
 });
 console.log('diff audit', JSON.stringify(diffAudit));
-check('3,506 differences across 400 scenes, all 13 kinds used',
-  diffAudit.total === 3506 && diffAudit.kindsUsed === 13 && diffAudit.minKind > 200);
+check('3,906 differences across 400 scenes, all 13 kinds used',
+  diffAudit.total === 3906 && diffAudit.kindsUsed === 13 && diffAudit.minKind > 200);
 
 // --- real-input gameplay ---
 const box = await (await page.$('canvas')).boundingBox();
@@ -188,7 +188,7 @@ await page.goto(url('?level=40&mode=night'), { waitUntil: 'load' }); await wait(
 const polish = await page.evaluate(() => {
   const PP = window.__game.PP, G = window.__game.G;
   const cv = document.createElement('canvas').getContext('2d');
-  cv.font = 'normal 11px "Trebuchet MS",Verdana,sans-serif';
+  cv.font = 'bold 14px "Trebuchet MS",Verdana,sans-serif';
   const ruleMax = Math.max(...PP.MODES.map(m => cv.measureText('▸ ' + m.rule).width));
   const arc = PP.layoutPoints(1, PP.rng(12345));
   let glyphDiffs = 0, glyphOpposite = 0;
@@ -210,9 +210,9 @@ const polish = await page.evaluate(() => {
     spotMoved: Math.hypot(spot1.x - spot0.x, spot1.y - spot0.y) };
 });
 console.log('polish', JSON.stringify(polish));
-check('full mode rule fits strip (no truncation)', polish.ruleMax < 332,
-  Math.round(polish.ruleMax) + 'px of 332px');
-check('mascot strip scale readable', polish.mascotScale >= 0.85, String(polish.mascotScale));
+check('full mode rule fits strip at 14px (no truncation)', polish.ruleMax < 340,
+  Math.round(polish.ruleMax) + 'px of 340px');
+check('mascot strip scale readable', polish.mascotScale >= 0.95, String(polish.mascotScale));
 check('arc plaza dense: 30 props, full front row',
   polish.arcCount === 30 && polish.arcFrontRow >= 6,
   polish.arcCount + ' props, front row ' + polish.arcFrontRow);
@@ -239,21 +239,28 @@ const s6 = await page.evaluate(() =>
   window.__game.G.scene.diffs.filter(d => d.found).length);
 check('keyboard Enter stamps a find', s6 === 1, 'found=' + s6);
 
-// --- 100/100 polish audit: big de-overlapped labels, dramatic night ---
+// --- 100/100 polish audit: few big locked labels, bright twilight ---
 await page.goto(url('?level=40&mode=night'), { waitUntil: 'load' }); await wait(600);
 const polish2 = await page.evaluate(() => {
   const PP = window.__game.PP, G = window.__game.G;
   const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 480;
   const ctx = cv.getContext('2d');
   let overlaps = 0, outside = 0, labels = 0, maxNudge = 0;
+  let labelLeaks = 0, dupLabels = 0, propClumps = 0, twinClumps = 0;
   for (let l = 1; l <= PP.TOTAL_SCENES; l++) {
     const s = PP.makeScene(l);
-    [s.objects, s.rightObjects].forEach(objs => {
-      const rects = PP.layoutLabels(ctx, objs, 10, 64, false, s.heroIndex);
+    const left = PP.layoutLabels(ctx, s, s.objects, 10, 64, false);
+    const right = PP.layoutLabels(ctx, s, s.rightObjects, 670, 64, false);
+    // same plates, same names on both panels: a label never leaks a diff
+    if (left.length !== right.length ||
+        left.some((r, i) => r.prop.name !== right[i].prop.name)) labelLeaks++;
+    const names = left.map(r => r.prop.name);
+    if (new Set(names).size !== names.length) dupLabels++;
+    [left, right].forEach(rects => {
       labels += rects.length;
       rects.forEach((r, i) => {
-        if (r.x < 10 || r.x + r.w > 610 || r.y < 64 || r.y + r.h > 408) outside++;
-        maxNudge = Math.max(maxNudge, Math.abs(r.y - (r.baseY + 4)));
+        if (r.y < 64 || r.y + r.h > 408) outside++;
+        maxNudge = Math.max(maxNudge, Math.abs(r.y - (r.baseY + 6)));
         for (let j = i + 1; j < rects.length; j++) {
           const p = rects[j];
           if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y)
@@ -261,7 +268,32 @@ const polish2 = await page.evaluate(() => {
         }
       });
     });
+    // anti-overlap: no two prop centres closer than the clearing
+    for (let i = 0; i < s.objects.length; i++)
+      for (let j = i + 1; j < s.objects.length; j++) {
+        const a = s.objects[i], b = s.objects[j];
+        const d = Math.hypot(a.x - b.x, (a.y - b.y) * 1.55);
+        if (d < 52) propClumps++;
+        if (a.propId === b.propId && d < 150) twinClumps++;
+      }
   }
+  // every world's backdrop is bright: mean luminance of the real render
+  let minWorldLum = 999;
+  for (let wi = 0; wi < 16; wi++) {
+    const s = PP.makeScene(wi * 25 + 13);
+    const bc = document.createElement('canvas');
+    bc.width = PP.PANEL_W; bc.height = PP.PANEL_H;
+    const bx = bc.getContext('2d');
+    PP.drawBackdropRaw(bx, s, 0, 0);
+    const d = bx.getImageData(0, 0, PP.PANEL_W, PP.PANEL_H).data;
+    let t = 0, n = 0;
+    for (let i = 0; i < d.length; i += 64) { t += (d[i]+d[i+1]+d[i+2])/3; n++; }
+    minWorldLum = Math.min(minWorldLum, Math.round(t / n));
+  }
+  const shotSane = PP.SHOTS.every(sh => {
+    const wi = Math.floor((sh.level - 1) / 25);
+    return sh.stamps < sh.level && sh.cards <= wi * 6 + 6 && sh.best >= sh.score;
+  });
   // night pixels from the real canvas: corners far darker than the lantern pool
   const gc = document.getElementById('game').getContext('2d');
   const lumBox = (x, y, w, h) => { const d = gc.getImageData(x, y, w, h).data;
@@ -270,17 +302,32 @@ const polish2 = await page.evaluate(() => {
   const spot = PP.nightSpot(G);
   return { overlaps, outside, labels, maxNudge, labelFontMin: PP.LABEL_FONT_MIN,
     labelsPerPanel: labels / 800, heroScale: PP.HERO_SCALE,
-    maxLabels: PP.MAX_LABELS_PER_PANEL,
+    maxLabels: PP.MAX_LABELS_PER_PANEL, labelLeaks, dupLabels,
+    propClumps, twinClumps, minWorldLum, shotSane,
+    glyphBadgeR: PP.GLYPH_BADGE_R, hudMinFont: PP.HUD_MIN_FONT,
     cornerLum: Math.round((lumBox(16,70,70,50) + lumBox(520,70,70,50)) / 2),
     spotLum: Math.round(lumBox(10+Math.round(spot.x)-45, 64+Math.round(spot.y)-35, 90, 70)) };
 });
 console.log('polish2', JSON.stringify(polish2));
-check('few big labels: <=6/panel, >=10.5px, zero overlaps, hero 1.58x',
-  polish2.labelFontMin >= 10.5 && polish2.overlaps === 0 && polish2.outside === 0 &&
-  polish2.labelsPerPanel <= 6 && polish2.heroScale >= 1.5,
+check('few big labels: <=5/panel, >=13px, zero overlaps, hero 1.72x',
+  polish2.labelFontMin >= 13 && polish2.overlaps === 0 && polish2.outside === 0 &&
+  polish2.labelsPerPanel <= 5 && polish2.heroScale >= 1.65,
   polish2.labelsPerPanel + ' labels/panel, max nudge ' + polish2.maxNudge + 'px');
-check('night corners dramatically darker than lantern pool',
-  polish2.spotLum - polish2.cornerLum >= 25,
+check('labels locked: same plates both panels, no leaks, no duplicates',
+  polish2.labelLeaks === 0 && polish2.dupLabels === 0,
+  'leaks ' + polish2.labelLeaks + ', dup ' + polish2.dupLabels);
+check('anti-overlap props: no clumps, twins never near each other',
+  polish2.propClumps === 0 && polish2.twinClumps === 0,
+  'clumps ' + polish2.propClumps + ', twin clumps ' + polish2.twinClumps);
+check('all 16 worlds bright (backdrop mean luminance)',
+  polish2.minWorldLum >= 105, 'darkest world mean ' + polish2.minWorldLum);
+check('small glyph badges + HUD min font (400px readable)',
+  polish2.glyphBadgeR <= 6.5 && polish2.hudMinFont >= 12,
+  'badge r=' + polish2.glyphBadgeR + ', HUD>=' + polish2.hudMinFont + 'px');
+check('staged screenshot state plausible for its scene',
+  polish2.shotSane === true);
+check('night is bright twilight, lantern pool still reads',
+  polish2.cornerLum >= 85 && polish2.spotLum >= polish2.cornerLum,
   'corner ' + polish2.cornerLum + ' vs pool ' + polish2.spotLum);
 
 check('zero console/page errors', errors.length === 0, JSON.stringify(errors));

@@ -61,24 +61,98 @@ PP.makeScene = function(level, modeOverride){
   var mode = modeOverride || PP.MODES[(level-1) % PP.MODES.length];
   var rand = PP.rng(level * 2654435761 + 97);
   var pts = PP.layoutPoints(layout, rand);
-  // themed pool, each prop at most twice per scene
-  var bag = PP.shuffle(world.pool.concat(world.pool), rand);
-  var objects = pts.map(function(pt, i){
-    var depth = 0.60 + (pt.y - 96) / 240 * 0.44; // nearer = bigger, back row still readable
-    return {propId: bag[i % bag.length], x: pt.x, y: pt.y,
-      s: depth * (0.92 + rand()*0.16), glyph: Math.floor(rand()*4),
+  // Anti-overlap relaxation: every prop keeps an elliptical clearing
+  // around itself, so big detailed silhouettes never merge into one
+  // unreadable clump (the rival's dense-icon failure). Deterministic:
+  // same seed, same spacing, both panels identical.
+  for(var pass=0; pass<26; pass++){
+    for(var a=0; a<pts.length; a++) for(var b=a+1; b<pts.length; b++){
+      var dx = pts[b].x-pts[a].x, dy = (pts[b].y-pts[a].y)*1.55;
+      var d = Math.hypot(dx, dy), minD = 66;
+      if(d > 0.01 && d < minD){
+        var push = (minD-d)/2, ux = dx/d, uy = dy/d;
+        pts[a].x -= ux*push; pts[a].y -= uy*push/1.55;
+        pts[b].x += ux*push; pts[b].y += uy*push/1.55;
+      }
+    }
+    pts.forEach(function(pt){
+      pt.x = Math.max(44, Math.min(556, pt.x));
+      pt.y = Math.max(104, Math.min(326, pt.y));
+    });
+  }
+  // Themed pool, each prop at most twice per scene. Doubled props are
+  // assigned the farthest-apart pair of remaining spots first, so a
+  // repeat always lands in the opposite corner from its twin — no
+  // duplicate labels, no twin clumps (audited across all 400 scenes).
+  var poolShuffled = PP.shuffle(world.pool, rand);
+  var doubled = poolShuffled.slice(0, pts.length - world.pool.length);
+  var singles = poolShuffled.slice(pts.length - world.pool.length);
+  var free = pts.slice(), assigned = [];
+  var ellD = function(p,q){ return Math.hypot(p.x-q.x, (p.y-q.y)*1.55); };
+  doubled.forEach(function(propId){
+    var bi = 0, bj = 1, best = -1;
+    for(var i=0;i<free.length;i++) for(var j=i+1;j<free.length;j++){
+      var score = ellD(free[i], free[j]) + rand()*36;
+      if(score > best){ best = score; bi = i; bj = j; }
+    }
+    assigned.push({propId:propId, pt:free[bi]});
+    assigned.push({propId:propId, pt:free[bj]});
+    free.splice(bj,1); free.splice(bi,1);
+  });
+  singles.forEach(function(propId, i){
+    assigned.push({propId:propId, pt:free[i]});
+  });
+  // Local search: swap prop ids between spots while it reduces the
+  // twin-proximity penalty, so even the last pairs end up far apart.
+  var twinPenalty = function(list, propId){
+    var pts2 = list.filter(function(a){ return a.propId === propId; });
+    if(pts2.length < 2) return 0;
+    var d = ellD(pts2[0].pt, pts2[1].pt);
+    return d >= 185 ? 0 : (185-d)*(185-d);
+  };
+  for(var swapPass=0; swapPass<28; swapPass++){
+    var bestGain = 0, bestPair = null;
+    for(var si=0;si<assigned.length;si++)
+      for(var sj=si+1;sj<assigned.length;sj++){
+        if(assigned[si].propId === assigned[sj].propId) continue;
+        var before = twinPenalty(assigned, assigned[si].propId) +
+                     twinPenalty(assigned, assigned[sj].propId);
+        if(!before) continue;
+        var tmp = assigned[si].propId;
+        assigned[si].propId = assigned[sj].propId;
+        assigned[sj].propId = tmp;
+        var after = twinPenalty(assigned, assigned[si].propId) +
+                    twinPenalty(assigned, assigned[sj].propId);
+        tmp = assigned[si].propId;
+        assigned[si].propId = assigned[sj].propId;
+        assigned[sj].propId = tmp;
+        if(before - after > bestGain){
+          bestGain = before - after; bestPair = [si, sj]; }
+      }
+    if(!bestPair) break;
+    var tmp2 = assigned[bestPair[0]].propId;
+    assigned[bestPair[0]].propId = assigned[bestPair[1]].propId;
+    assigned[bestPair[1]].propId = tmp2;
+  }
+  assigned.sort(function(a,b){ return a.pt.y - b.pt.y; });
+  var objects = assigned.map(function(a){
+    // Bigger everywhere: back row 0.74x, front row 1.16x — every
+    // silhouette reads at contact-sheet size, hero still towers.
+    var depth = 0.74 + (a.pt.y - 96) / 240 * 0.42;
+    return {propId: a.propId, x: a.pt.x, y: a.pt.y,
+      s: depth * (0.94 + rand()*0.12), glyph: Math.floor(rand()*4),
       flip: rand() < 0.3};
   });
-  objects.sort(function(a,b){ return a.y - b.y; });
   // HERO object: the prop nearest panel centre-front becomes the scene's
-  // star — drawn 1.58x with aura/plinth and the one big name plate, so a
+  // star — drawn 1.72x with aura/plinth and the one big name plate, so a
   // single detailed object dominates every panel at thumbnail size.
   var heroIndex = 0, heroBest = 1e9;
   objects.forEach(function(o, i){
     var d = Math.hypot(o.x - 300, (o.y - 242) * 1.35);
     if(d < heroBest){ heroBest = d; heroIndex = i; }
   });
-  var diffCount = 7 + Math.floor(local/6) + (mode.id==='festival' ? 2 : 0);
+  // 8-12 differences per scene (3,906 across the 400 scenes).
+  var diffCount = 8 + Math.floor(local/6) + (mode.id==='festival' ? 2 : 0);
   var scene = {level:level, worldIndex:wi, local:local, world:world,
     layout:layout, mode:mode, objects:objects, heroIndex:heroIndex, diffCount:diffCount,
     backdropSeed: level * 40503 + 11};

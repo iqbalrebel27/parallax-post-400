@@ -20,15 +20,23 @@ PP.applyOneMutation = function(scene, right, diff, rand){
       var cur = PP.PROP_BY_ID[base.propId].c1;
       var alts = PP.ALT_COLOURS.filter(function(c){ return c !== cur; });
       obj.alt = alts[Math.floor(rand()*alts.length)]; break;
-    case 'resize': obj.s = base.s * 1.5;
+    case 'resize': obj.s = Math.min(base.s * 1.68, 1.42);
       obj.x = Math.max(52, Math.min(548, base.x)); break;
     case 'flip': obj.flip = !base.flip; break;
-    case 'move': obj.x = base.x + (base.x < 300 ? 34 : -34); obj.y = base.y - 6; break;
+    case 'move': obj.x = Math.max(46, Math.min(554,
+      base.x + (base.x < 300 ? 46 : -46))); obj.y = base.y - 8; break;
     case 'pattern': obj.pattern = true; break;
     case 'detail': obj.detailOff = true; break;
-    case 'rotate': obj.rotate = 0.52; break;
+    case 'rotate': obj.rotate = 0.68; break;
     case 'swap':
-      var others = pool.filter(function(id){ return id !== base.propId; });
+      // swap to a prop that is NOT already in the scene, so the new
+      // silhouette can never be mistaken for its existing twin
+      var present = {};
+      scene.objects.forEach(function(o){ present[o.propId] = true; });
+      var others = pool.filter(function(id){
+        return id !== base.propId && !present[id]; });
+      if(!others.length) others = pool.filter(function(id){
+        return id !== base.propId; });
       obj.propId = others[Math.floor(rand()*others.length)]; break;
     case 'count': obj.countMini = true; break;
     case 'shadow': obj.shadowGlow = true; break;
@@ -43,7 +51,9 @@ PP.applyMutations = function(scene, rand){
   var right = PP.cloneObjects(scene.objects);
   var kinds = PP.shuffle(PP.MUTATIONS.map(function(m){return m.id;}), rand);
   // pick spread-out target objects (not the very back row only)
-  var order = PP.shuffle(scene.objects.map(function(_,i){return i;}), rand);
+  // the HERO is never mutated: it stages identically on both panels
+  var order = PP.shuffle(scene.objects.map(function(_,i){return i;})
+    .filter(function(i){ return i !== scene.heroIndex; }), rand);
   var picked = [];
   for(var i=0;i<order.length && picked.length<scene.diffCount;i++){
     var idx = order[i], o = scene.objects[idx];
@@ -61,9 +71,13 @@ PP.applyMutations = function(scene, rand){
     if(kind === 'added'){
       // an extra prop appears in panel B at a free spot near the target
       var base = scene.objects[idx];
-      var extra = {propId: scene.world.pool[Math.floor(rand()*scene.world.pool.length)],
-        x: Math.max(44, Math.min(556, base.x + (base.x<300?52:-52))),
-        y: base.y + 4, s: base.s, glyph: Math.floor(rand()*4), flip:false, isExtra:true};
+      var present2 = {};
+      scene.objects.forEach(function(o){ present2[o.propId] = true; });
+      var fresh = scene.world.pool.filter(function(id){ return !present2[id]; });
+      if(!fresh.length) fresh = scene.world.pool;
+      var extra = {propId: fresh[Math.floor(rand()*fresh.length)],
+        x: Math.max(46, Math.min(554, base.x + (base.x<300?60:-60))),
+        y: base.y + 4, s: base.s * 1.08, glyph: Math.floor(rand()*4), flip:false, isExtra:true};
       right.push(extra);
       diff.index = right.length - 1; diff.extra = true;
       diff.x = extra.x; diff.y = extra.y - 30*extra.s; diff.r = 42;

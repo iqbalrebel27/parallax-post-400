@@ -69,13 +69,17 @@ PP.drawBackdropRaw = function(g, scene, ox, oy){
   .forEach(function(arc){
     g.strokeStyle = arc[1]; g.lineWidth = 17;
     g.beginPath(); g.arc(ox+300, oy+330, arc[0], Math.PI*1.08, Math.PI*1.92); g.stroke(); });
-  // far ridge: vertical gradient, lit crest line, snow caps, slope texture
+  // far ridge: peak height, jaggedness and crest colour all vary by
+  // world + scene seed, so no two worlds share the same mountain line
+  var peakAmp = 18 + (scene.worldIndex % 5) * 7;
+  var peakFreq = 0.014 + (scene.worldIndex % 4) * 0.004;
   var farGr = g.createLinearGradient(0, oy+118, 0, oy+252);
-  farGr.addColorStop(0, PP.shade(w.far, 30)); farGr.addColorStop(1, PP.shade(w.far,-34));
+  farGr.addColorStop(0, PP.shade(w.far, 38)); farGr.addColorStop(1, PP.shade(w.far,-22));
   g.fillStyle = farGr; g.beginPath(); g.moveTo(ox, oy+196);
   var crest = [];
-  for(var x=0;x<=PP.PANEL_W;x+=30){
-    var cyy = oy+146 + Math.sin(x*0.021+scene.backdropSeed)*26 + rand()*14;
+  for(var x=0;x<=PP.PANEL_W;x+=24){
+    var cyy = oy+150 + Math.sin(x*peakFreq+scene.backdropSeed)*peakAmp
+      + Math.sin(x*0.047+scene.backdropSeed*3)*7 + rand()*10;
     crest.push([ox+x, cyy]); g.lineTo(ox+x, cyy); }
   g.lineTo(ox+PP.PANEL_W, oy+PP.PANEL_H); g.lineTo(ox, oy+PP.PANEL_H); g.closePath(); g.fill();
   g.strokeStyle='rgba(255,255,255,.5)'; g.lineWidth=2.4; g.beginPath();
@@ -99,10 +103,27 @@ PP.drawBackdropRaw = function(g, scene, ox, oy){
       var byy = oy+234+band*17 + Math.cos(bx2*0.017+scene.backdropSeed*2)*15;
       bx2 ? g.lineTo(ox+bx2,byy) : g.moveTo(ox+bx2,byy); } g.stroke(); });
   for(var t=0;t<30;t++){ var tx = ox+10+rand()*580, ty = oy+212+rand()*40, ts = 7+rand()*10;
-    g.fillStyle = PP.shade(w.mid,-42);
-    PP.tri(g, tx-ts, ty, tx+ts, ty, tx, ty-ts*2.1); g.fill();
-    g.fillStyle = PP.shade(w.mid, 14);
-    PP.tri(g, tx-ts*0.55, ty-ts*0.5, tx+ts*0.2, ty-ts*0.5, tx, ty-ts*1.65); g.fill();
+    // three tree silhouettes rotate through the tree line: pine,
+    // round canopy and palm-fan — varied, never one repeated triangle
+    var treeKind = (t + scene.worldIndex) % 3;
+    if(treeKind === 0){
+      g.fillStyle = PP.shade(w.mid,-42);
+      PP.tri(g, tx-ts, ty, tx+ts, ty, tx, ty-ts*2.1); g.fill();
+      g.fillStyle = PP.shade(w.mid, 14);
+      PP.tri(g, tx-ts*0.55, ty-ts*0.5, tx+ts*0.2, ty-ts*0.5, tx, ty-ts*1.65); g.fill();
+    } else if(treeKind === 1){
+      g.fillStyle = PP.shade(w.mid,-30);
+      PP.circ(g, tx, ty-ts*1.15, ts*0.95); g.fill();
+      g.fillStyle = PP.shade(w.mid, 22);
+      PP.circ(g, tx-ts*0.35, ty-ts*1.45, ts*0.55); g.fill();
+      PP.circ(g, tx+ts*0.4, ty-ts*0.9, ts*0.5); g.fill();
+    } else {
+      g.strokeStyle = PP.shade(w.mid,-36); g.lineWidth = 3; g.lineCap='round';
+      for(var fr=0;fr<5;fr++){ var fa = -Math.PI*0.85 + fr*Math.PI*0.18;
+        g.beginPath(); g.moveTo(tx, ty-ts*1.5);
+        g.quadraticCurveTo(tx+Math.cos(fa)*ts*1.2, ty-ts*1.5+Math.sin(fa)*ts*0.9,
+          tx+Math.cos(fa)*ts*1.7, ty-ts*1.5+Math.sin(fa)*ts*0.9+ts*0.55); g.stroke(); }
+    }
     g.fillStyle = 'rgba(70,45,25,.8)'; g.fillRect(tx-1.4, ty, 2.8, 4); }
   for(var h=0;h<6;h++){ var hx = ox+26+rand()*540, hy = oy+224+rand()*26;
     g.fillStyle='rgba(30,25,55,.25)'; g.fillRect(hx+2, hy+11, 19, 3);
@@ -174,9 +195,16 @@ PP.drawBackdropRaw = function(g, scene, ox, oy){
     var psx = ox+36+pst*528, psy = oy+324-Math.sin(pst*Math.PI)*30+(rand()-0.5)*8;
     PP.ell(g, psx, psy, 13+rand()*5, 5+rand()*2);
     PP.fillStroke(g,'rgba(255,250,235,.55)','rgba(90,70,40,.28)',1.2); }
-  for(var d=0;d<90;d++){ var dx = ox+rand()*PP.PANEL_W, dy = oy+242+rand()*100;
-    g.fillStyle = rand()<0.5 ? 'rgba(255,255,255,.38)' : 'rgba(60,50,30,.24)';
-    PP.circ(g, dx, dy, 1.2+rand()*2.2); g.fill(); }
+  for(var d=0;d<110;d++){ var dx = ox+rand()*PP.PANEL_W, dy = oy+242+rand()*100;
+    g.fillStyle = rand()<0.55 ? 'rgba(255,255,255,.45)' : 'rgba(60,50,30,.20)';
+    PP.circ(g, dx, dy, 1.4+rand()*2.4); g.fill(); }
+  // coloured flower patches scattered over the floor (identical both
+  // panels): the ground is a printed meadow, never a dark flat band
+  for(var fp=0;fp<26;fp++){ var fpx = ox+14+rand()*572, fpy = oy+252+rand()*84;
+    g.fillStyle = ['#f27ab0','#ffe45e','#ffffff','#f28c3b','#a88fe8'][fp%5];
+    for(var pp2=0;pp2<5;pp2++){ var pa3 = pp2*Math.PI*2/5;
+      PP.circ(g, fpx+Math.cos(pa3)*3.6, fpy+Math.sin(pa3)*3.6, 2.9); g.fill(); }
+    PP.circ(g, fpx, fpy, 2.3); g.fillStyle='#fff3b0'; g.fill(); }
   // corner framing: hanging lantern strings in both top corners, so the
   // arc-plaza sky corners are dressed in every layout and world
   [-1,1].forEach(function(sd){
@@ -206,9 +234,9 @@ PP.drawBackdropRaw = function(g, scene, ox, oy){
         PP.circ(g, fx+Math.cos(pa2)*3.4, fy-13+Math.sin(pa2)*3.4, 2.7);
         g.fillStyle=fc; g.fill(); }
       PP.circ(g, fx, fy-13, 2.2); g.fillStyle='#fff3b0'; g.fill(); } }
-  // soft vignette so panels read as printed postcards
-  var vg = g.createRadialGradient(ox+300, oy+172, 230, ox+300, oy+172, 425);
-  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(24,18,48,.26)');
+  // barely-there vignette: bright clean panels, no dark corners
+  var vg = g.createRadialGradient(ox+300, oy+172, 260, ox+300, oy+172, 440);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(24,18,48,.10)');
   g.fillStyle = vg; g.fillRect(ox, oy, PP.PANEL_W, PP.PANEL_H);
   g.restore();
 };
@@ -232,49 +260,60 @@ PP.drawBackdrop = function(g, scene, ox, oy){
 // at a glance: gold star / pink heart / cyan diamond / green disc.
 PP.GLYPH_COLOURS = ['#f2c94c', '#f27ab0', '#4ad2e8', '#5fe08a'];
 
-// FEW, BIG labels (Iqbal 15 Des: "label dikurangi"): only the HERO and
-// the 5 front-row props carry a name plate (>=10.5px, hero 13px). Every
-// other prop carries just its colour-coded glyph badge on its shoulder,
-// so the GLYPH mutation stays visible everywhere while the panel stays
-// clean. Placement is de-overlapped; pills never stack or truncate.
-PP.LABEL_FONT_MIN = 10.5;
-PP.HERO_SCALE = 1.58;
-PP.MAX_LABELS_PER_PANEL = 6;
+// FEW, BIG labels: only the HERO and 4 front-row props carry a name
+// plate (13px, hero 15px — readable when the sheet shrinks to 400px).
+// The SAME indices are labelled on both panels and the name is locked
+// to the left panel's prop, so a label can never leak a difference
+// (no CRATE-vs-FISH giveaway) or point at the wrong object. Difference
+// targets are never labelled. Every other prop carries just its small
+// colour-coded glyph badge, so the GLYPH mutation stays visible while
+// the panel stays clean. Pills never stack or truncate.
+PP.LABEL_FONT_MIN = 13;
+PP.HERO_SCALE = 1.72;
+PP.MAX_LABELS_PER_PANEL = 5;
+PP.GLYPH_BADGE_R = 6.2;
 PP.labelRect = function(g, prop, x, y, s, originX, hero){
-  var font = hero ? 13 : Math.max(PP.LABEL_FONT_MIN, 11.4*s);
+  var font = hero ? 15 : PP.LABEL_FONT_MIN;
   g.save();
   g.font = 'bold ' + font + 'px "Trebuchet MS",sans-serif';
-  var tw = g.measureText((hero ? '★ ' : '') + prop.name).width + 38;
+  var tw = g.measureText((hero ? '★ ' : '') + prop.name).width + 42;
   g.restore();
   var lx = Math.max(originX + 3, Math.min(originX + PP.PANEL_W - tw - 3, x - tw/2));
-  return {x:lx, y:y + 5, w:tw, h:hero ? 21 : 18, cx:x, baseY:y, s:s,
+  return {x:lx, y:y + 6, w:tw, h:hero ? 24 : 21, cx:x, baseY:y, s:s,
           font:font, hero:!!hero};
 };
-PP.labeledIndices = function(objects, heroIndex){
-  // hero + front props that are horizontally spaced from every other
-  // plate, so the few labels never collide and never need a long stem
-  var chosen = [heroIndex];
+PP.labeledIndices = function(scene){
+  var objects = scene.objects, heroIndex = scene.heroIndex;
+  var diffIdx = {};
+  (scene.diffs || []).forEach(function(d){ if(!d.extra) diffIdx[d.index] = true; });
+  var chosen = [heroIndex], names = {};
+  names[objects[heroIndex].propId] = true;
   objects.map(function(o,i){ return i; })
-    .filter(function(i){ return i !== heroIndex && !objects[i].hidden; })
+    .filter(function(i){ return i !== heroIndex && !diffIdx[i]; })
     .sort(function(a,b){ return objects[b].y - objects[a].y; })
     .forEach(function(i){
       if(chosen.length >= PP.MAX_LABELS_PER_PANEL) return;
+      if(names[objects[i].propId]) return; // never two identical plates
       var spaced = chosen.every(function(j){
-        return Math.abs(objects[i].x - objects[j].x) > 102 ||
-               Math.abs(objects[i].y - objects[j].y) > 44; });
-      if(spaced) chosen.push(i);
+        return Math.abs(objects[i].x - objects[j].x) > 112 ||
+               Math.abs(objects[i].y - objects[j].y) > 48; });
+      if(spaced){ chosen.push(i); names[objects[i].propId] = true; }
     });
   return chosen;
 };
-PP.layoutLabels = function(g, objects, ox, oy, mirror, heroIndex){
+PP.layoutLabels = function(g, scene, objects, ox, oy, mirror){
   var placed = [], out = [];
-  PP.labeledIndices(objects, heroIndex).forEach(function(idx){
-    var o = objects[idx];
-    if(!o || o.hidden) return;
-    var px = mirror ? ox + (PP.PANEL_W - o.x) : ox + o.x;
-    var r = PP.labelRect(g, PP.PROP_BY_ID[o.propId], px, oy + o.y, o.s, ox,
-                         idx === heroIndex);
-    r.prop = PP.PROP_BY_ID[o.propId]; r.glyph = o.glyph;
+  PP.labeledIndices(scene).forEach(function(idx){
+    var o = objects[idx], base = scene.objects[idx];
+    if(!o || !base) return;
+    // plate anchored to the LEFT panel's position on both panels
+    // (mirrored on the right), name locked to the left prop; only the
+    // glyph inside the pill follows this panel, so a GLYPH difference
+    // on the hero still flips visibly.
+    var px = mirror ? ox + (PP.PANEL_W - base.x) : ox + base.x;
+    var r = PP.labelRect(g, PP.PROP_BY_ID[base.propId], px, oy + base.y,
+                         base.s, ox, idx === scene.heroIndex);
+    r.prop = PP.PROP_BY_ID[base.propId]; r.glyph = o.glyph;
     // try offsets around the feet until the pill clears every placed
     // pill and stays in-panel; a stem keeps it locked to its object
     var baseY = r.y, bestY = null, bestScore = 1e9;
@@ -349,15 +388,17 @@ PP.drawGlyphBadge = function(g, x, y, r, glyph){
 };
 PP.drawPanelLabels = function(g, scene, objects, ox, oy, mirror){
   g.save(); g.beginPath(); g.rect(ox, oy, PP.PANEL_W, PP.PANEL_H); g.clip();
-  // glyph badges first (all props), then the few big name plates on top
+  // small glyph badges first (all props, tucked on the shoulder so
+  // they never read as a dense icon grid), then the few big plates
   objects.forEach(function(o, idx){
     if(o.hidden) return;
     var hero = idx === scene.heroIndex;
     var sc = o.s * (hero ? PP.HERO_SCALE : 1);
     var px = mirror ? ox + (PP.PANEL_W - o.x) : ox + o.x;
-    PP.drawGlyphBadge(g, px + 27*sc, oy + o.y - 55*sc, hero ? 11 : 8.5, o.glyph);
+    PP.drawGlyphBadge(g, px + 24*sc, oy + o.y - 50*sc,
+      hero ? 8.5 : PP.GLYPH_BADGE_R, o.glyph);
   });
-  PP.layoutLabels(g, objects, ox, oy, mirror, scene.heroIndex)
+  PP.layoutLabels(g, scene, objects, ox, oy, mirror)
     .forEach(function(r){ PP.drawPropLabel(g, r); });
   g.restore();
 };
@@ -415,12 +456,12 @@ PP.drawPanelObjects = function(g, scene, objects, ox, oy, mirror){
 // Found ring: drawn around the prop body, label sits below the ring.
 PP.drawFoundRing = function(g, x, y, r, t, chain){
   g.save();
-  g.strokeStyle = 'rgba(46,204,113,.95)'; g.lineWidth = 4.5;
+  g.strokeStyle = 'rgba(46,204,113,.95)'; g.lineWidth = 3.6;
   g.beginPath(); g.ellipse(x, y, r, r*0.92, 0, 0, 6.2832); g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.8;
-  g.beginPath(); g.ellipse(x, y, r+4.5, (r+4.5)*0.92, 0, 0, 6.2832); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.5;
+  g.beginPath(); g.ellipse(x, y, r+3.6, (r+3.6)*0.92, 0, 0, 6.2832); g.stroke();
   // postmark stamp tick at the ring's top-right
-  PP.circ(g, x + r*0.78, y - r*0.72, 11);
+  PP.circ(g, x + r*0.78, y - r*0.72, 9.5);
   PP.fillStroke(g, '#2ecc71', 'rgba(255,255,255,.95)', 2.4);
   g.strokeStyle = '#ffffff'; g.lineWidth = 3.4; g.lineCap='round'; g.beginPath();
   g.moveTo(x + r*0.78 - 5, y - r*0.72); g.lineTo(x + r*0.78 - 1.4, y - r*0.72 + 4.4);

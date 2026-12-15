@@ -290,7 +290,7 @@ function render(now){
   });
   if(scene.mode.id === 'chain'){
     var foundPts = scene.diffs.filter(function(d){return d.found;});
-    g.strokeStyle='rgba(242,166,90,.85)'; g.lineWidth=3; g.setLineDash([7,6]);
+    g.strokeStyle='rgba(242,140,40,.8)'; g.lineWidth=2.8; g.setLineDash([7,7]);
     [0,1].forEach(function(side){ g.beginPath();
       foundPts.forEach(function(d,i){ var p = diffScreenPos(d,side);
         i ? g.lineTo(p.x,p.y) : g.moveTo(p.x,p.y); }); g.stroke(); });
@@ -302,18 +302,19 @@ function render(now){
       if(side===1 && mirror) hx = PP.PANEL_W - hx;
       var px = (side?L.rightX:L.leftX)+hx, py = L.panelY+G.hintMark.y;
       var pulse = 40 + Math.sin(now*0.008)*7;
-      g.strokeStyle='rgba(255,228,94,.95)'; g.lineWidth=4; g.setLineDash([10,7]);
+      g.strokeStyle='rgba(255,228,94,.95)'; g.lineWidth=4.5; g.setLineDash([10,7]);
       PP.circ(g,px,py,pulse); g.stroke(); g.setLineDash([]);
-      PP.text(g,'✦ HINT',px,Math.max(L.panelY+14,py-pulse-12),12,'#ffe45e','center');
+      PP.pill(g,px-34,Math.max(L.panelY+4,py-pulse-26),68,22,'rgba(28,22,52,.92)','rgba(255,228,94,.8)');
+      PP.text(g,'✦ HINT',px,Math.max(L.panelY+15,py-pulse-15),14,'#ffe45e','center');
     });
   }
   G.wrongMarks.forEach(function(m){
     var mx = m.x;
     if(m.side===1 && mirror) mx = PP.PANEL_W - mx;
     var px = (m.side?L.rightX:L.leftX)+mx, py = L.panelY+m.y;
-    g.strokeStyle='rgba(224,82,96,.95)'; g.lineWidth=6; g.lineCap='round';
-    g.beginPath(); g.moveTo(px-15,py-15); g.lineTo(px+15,py+15);
-    g.moveTo(px+15,py-15); g.lineTo(px-15,py+15); g.stroke();
+    g.strokeStyle='rgba(224,82,96,.95)'; g.lineWidth=5; g.lineCap='round';
+    g.beginPath(); g.moveTo(px-11,py-11); g.lineTo(px+11,py+11);
+    g.moveTo(px+11,py-11); g.lineTo(px-11,py+11); g.stroke();
   });
   if(G.wanderFlash){
     [0,1].forEach(function(side){
@@ -355,7 +356,7 @@ function render(now){
     g.fillStyle=p.colour; g.globalAlpha=Math.min(1,p.t*1.6); g.fill();
     g.globalAlpha=1; });
   G.floaters.forEach(function(f){
-    PP.text(g,f.text,f.x,f.y,16,f.colour,'center'); });
+    PP.text(g,f.text,f.x,f.y,18,f.colour,'center'); });
   if(G.toast){ PP.pill(g,440,428,400,30,'rgba(46,37,96,.95)','rgba(242,201,76,.8)');
     PP.text(g,G.toast.text,640,444,14,'#ffe45e','center'); }
   if(G.state === 'album') PP.drawAlbum(g, G);
