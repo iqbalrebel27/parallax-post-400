@@ -1,0 +1,250 @@
+// PARALLAX POST — HUD: counting-board banner, centre LEFT counter,
+// bottom strip (mascot, ink meter, timer, postcards), mode overlays,
+// album / pause / help / clear screens. Every number derives from state.
+'use strict';
+var PP = window.PP;
+PP.LAYOUT = {bannerH:56, panelY:64, leftX:10, rightX:670, stripY:416};
+
+PP.text = function(g, str, x, y, size, colour, align, weight){
+  g.save(); g.font = (weight||'bold') + ' ' + size + 'px "Trebuchet MS",Verdana,sans-serif';
+  g.fillStyle = colour; g.textAlign = align || 'left'; g.textBaseline = 'middle';
+  g.fillText(str, x, y); g.restore();
+};
+PP.pill = function(g, x, y, w, h, fill, stroke){
+  PP.rr(g, x, y, w, h, h/2); g.fillStyle = fill; g.fill();
+  if(stroke){ g.strokeStyle = stroke; g.lineWidth = 1.6; g.stroke(); }
+};
+PP.fmtTime = function(sec){ sec = Math.max(0, Math.ceil(sec));
+  return Math.floor(sec/60) + ':' + ('0' + (sec%60)).slice(-2); };
+PP.fmtScore = function(n){ return Math.round(n).toLocaleString('en-US'); };
+
+PP.drawBanner = function(g, G){
+  var gr = g.createLinearGradient(0,0,0,PP.LAYOUT.bannerH);
+  gr.addColorStop(0,'#2e2560'); gr.addColorStop(1,'#1c1745');
+  g.fillStyle = gr; g.fillRect(0,0,1280,PP.LAYOUT.bannerH);
+  g.fillStyle = '#f2c94c'; g.fillRect(0,PP.LAYOUT.bannerH-3,1280,3);
+  // stamp perforation dots along the banner edge
+  g.fillStyle = 'rgba(255,248,230,.5)';
+  for(var x=8;x<1280;x+=22){ PP.circ(g,x,7,2.4); g.fill(); }
+  PP.text(g,'✉ PARALLAX POST',16,24,25,'#fff8e6');
+  PP.text(g,'finds ink the postmark · misses blot it',17,45,11.5,'#c9bfe8','left','normal');
+  PP.pill(g,392,8,496,40,'rgba(255,248,230,.10)','rgba(242,201,76,.55)');
+  PP.text(g,PP.countBoard(),640,21,13.5,'#f2c94c','center');
+  PP.text(g,'16 MASCOTS · 16 ACHIEVEMENTS · 4 LAYOUTS · KEYBOARD + MOUSE',640,39,10.5,'#c9bfe8','center','normal');
+  PP.text(g,'SCORE ' + PP.fmtScore(G.score),1264,20,20,'#ffffff','right');
+  PP.text(g,'BEST ' + PP.fmtScore(G.best) + '   ·   SCENE ' + G.level + '/' + PP.TOTAL_SCENES,
+    1264,41,12,'#c9bfe8','right','normal');
+};
+
+PP.drawCentreCounter = function(g, G){
+  var left = G.scene.diffs.filter(function(d){return !d.found;}).length;
+  var found = G.scene.diffs.length - left;
+  PP.rr(g,614,150,52,196,14); g.fillStyle='#2e2560'; g.fill();
+  g.strokeStyle='rgba(242,201,76,.7)'; g.lineWidth=1.6; g.stroke();
+  PP.text(g,'LEFT',640,172,13,'#c9bfe8','center');
+  PP.text(g,String(left),640,208,44,left<=2?'#ff8a7a':'#ffffff','center');
+  PP.text(g,'of '+G.scene.diffs.length,640,238,12,'#c9bfe8','center','normal');
+  PP.text(g,'FOUND '+found,640,262,11,'#2ecc71','center');
+  // progress dots, one per difference
+  G.scene.diffs.forEach(function(d,i){
+    var dx = 640 + (i%2?11:-11), dy = 282 + Math.floor(i/2)*13;
+    PP.circ(g,dx,dy,4.6);
+    PP.fillStroke(g, d.found ? '#2ecc71' : 'rgba(255,255,255,.22)',
+      'rgba(255,255,255,.5)',1.2); });
+  PP.text(g,'◀ ▶',640,104,15,'#8a7fc9','center');
+  PP.text(g,'TWIN',640,124,11,'#8a7fc9','center');
+  PP.text(g,'PANELS',640,138,11,'#8a7fc9','center');
+};
+
+PP.drawPostcardThumb = function(g, card, x, y, w, h, owned){
+  var hue = card.hue;
+  g.save();
+  PP.rr(g,x,y,w,h,4);
+  g.fillStyle = owned ? 'hsl('+hue+',65%,78%)' : 'rgba(255,255,255,.10)'; g.fill();
+  g.strokeStyle = owned ? 'rgba(255,248,230,.9)' : 'rgba(255,255,255,.25)';
+  g.lineWidth = 1.4; g.stroke();
+  g.beginPath(); g.rect(x+2,y+2,w-4,h-4); g.clip();
+  if(owned){
+    var world = PP.WORLDS[card.world];
+    var sky = g.createLinearGradient(0,y,0,y+h);
+    sky.addColorStop(0,world.sky[0]); sky.addColorStop(1,world.sky[1]);
+    g.fillStyle = sky; g.fillRect(x,y,w,h);
+    g.fillStyle = world.ground[0]; g.fillRect(x,y+h*0.68,w,h*0.32);
+    PP.drawProp(g, PP.PROP_BY_ID[card.prop], x+w/2, y+h-4, Math.min(w,h)/62,
+      {glyph:null, shadow:'normal'});
+    PP.rr(g,x+w-13,y+3,10,12,2); g.fillStyle='rgba(255,248,230,.95)'; g.fill();
+    PP.starPath(g,x+w-8,y+9,3.6,5,0.5); PP.fillStroke(g,'#e05260');
+  } else {
+    PP.text(g,'?',x+w/2,y+h/2,15,'rgba(255,255,255,.4)','center');
+  }
+  g.restore();
+};
+
+PP.drawStrip = function(g, G){
+  var y = PP.LAYOUT.stripY;
+  var gr = g.createLinearGradient(0,y,0,480);
+  gr.addColorStop(0,'#2e2560'); gr.addColorStop(1,'#1c1745');
+  g.fillStyle = gr; g.fillRect(0,y,1280,480-y);
+  g.fillStyle = '#f2c94c'; g.fillRect(0,y,1280,3);
+  var mascot = PP.MASCOT_BY_ID[G.scene.world.mascot];
+  PP.drawMascot(g, mascot, 54, 479, 0.68, G.pose);
+  PP.pill(g,2,y+49,104,14,'rgba(28,22,52,.88)');
+  PP.text(g,mascot.name,54,y+56.5,8.5,'#fff8e6','center');
+  // world / level / mode
+  PP.text(g,G.scene.world.name.toUpperCase()+' · SCENE '+G.level+'/400',116,y+13,14,'#ffffff');
+  PP.text(g,'LAYOUT: '+PP.LAYOUTS[G.scene.layout].toUpperCase(),116,y+29,10.5,'#c9bfe8','left','normal');
+  PP.pill(g,116,y+38,Math.min(200,20+G.scene.mode.name.length*8.6),18,G.scene.mode.chip);
+  PP.text(g,G.scene.mode.name,126,y+47.5,11.5,'#ffffff');
+  PP.text(g,G.scene.mode.rule.length>25?G.scene.mode.rule.slice(0,24)+'…':G.scene.mode.rule,
+    322,y+47.5,9.5,'#c9bfe8','left','normal');
+  // ink meter (the unique mechanic) + timer bar
+  PP.text(g,'INK ×'+(0.5+G.ink/100).toFixed(1),452,y+14,13,'#f2c94c');
+  PP.rr(g,452,y+22,190,13,6); g.fillStyle='rgba(255,255,255,.14)'; g.fill();
+  PP.rr(g,452,y+22,190*G.ink/100,13,6);
+  var inkGr = g.createLinearGradient(452,0,642,0);
+  inkGr.addColorStop(0,'#7a5af8'); inkGr.addColorStop(1,'#f27ab0');
+  g.fillStyle = inkGr; g.fill();
+  PP.text(g,'TIME '+PP.fmtTime(G.time),656,y+14,15,G.time<15?'#ff8a7a':'#ffffff');
+  PP.rr(g,656,y+22,110,13,6); g.fillStyle='rgba(255,255,255,.14)'; g.fill();
+  PP.rr(g,656,y+22,110*Math.max(0,G.time/G.timeTotal),13,6);
+  g.fillStyle = G.time<15 ? '#e05260' : '#2ecc71'; g.fill();
+  // combo, strikes, hints
+  PP.text(g,'COMBO ×'+G.combo,452,y+50,15,G.combo>=5?'#f2a65a':'#ffffff');
+  var hearts = '';
+  for(var i=0;i<G.strikesMax;i++) hearts += i<G.strikes ? '🖤' : '❤️';
+  PP.text(g,hearts,560,y+50,15,'#ffffff');
+  PP.text(g,'HINTS '+'✦'.repeat(G.hints)+'·'.repeat(Math.max(0,3-G.hints)),656,y+50,13,'#ffe45e');
+  // this world's 6 postcards + album progress
+  var owned = G.postcardsOwned;
+  for(var k=0;k<6;k++){
+    var card = PP.POSTCARDS[G.scene.worldIndex*6+k];
+    PP.drawPostcardThumb(g, card, 792+k*46, y+8, 42, 34, owned.has(G.scene.worldIndex*6+k));
+  }
+  PP.text(g,'POSTCARDS '+owned.size+'/'+PP.POSTCARDS.length+
+    ' · STAMPS '+G.stampsOwned.size+'/'+PP.TOTAL_SCENES,792,y+54,11.5,'#c9bfe8');
+  // quest gate, derived from state
+  var gate = Math.min(PP.TOTAL_SCENES, (G.scene.worldIndex+1)*PP.LEVELS_PER_WORLD);
+  PP.text(g,G.level>=gate ? 'QUEST: clear scene '+gate+'!'
+    : 'QUEST: reach scene '+gate,1078,y+14,11.5,'#ffe45e','left','normal');
+  PP.text(g,'Click panel · H hint',1078,y+31,10.5,'#c9bfe8','left','normal');
+  PP.text(g,'Arrows+Enter · P pause',1078,y+45,10.5,'#c9bfe8','left','normal');
+  PP.text(g,'M '+(PP.Audio.muted?'unmute':'mute')+' · R restart · A album',1078,y+58,10.5,'#c9bfe8','left','normal');
+};
+
+// Mode overlays drawn over a panel (identical on both, mirror excepted).
+PP.drawModeOverlay = function(g, G, ox, oy, isRight){
+  var m = G.scene.mode.id;
+  g.save(); g.beginPath(); g.rect(ox,oy,PP.PANEL_W,PP.PANEL_H); g.clip();
+  if(m === 'festival'){
+    for(var i=0;i<14;i++){ var bx = ox+14+i*43, by = oy+16+Math.sin(i*1.1)*7;
+      PP.tri(g,bx,by,bx+30,by,bx+15,by+24);
+      PP.fillStroke(g,['#e05260','#f2c94c','#3aa7c9','#5da24a','#f27ab0'][i%5],
+        'rgba(40,30,60,.35)'); }
+    g.strokeStyle='rgba(40,30,60,.55)'; g.lineWidth=2; g.beginPath();
+    g.moveTo(ox,oy+12); g.quadraticCurveTo(ox+300,oy+40,ox+600,oy+12); g.stroke();
+  }
+  if(m === 'rush'){
+    g.strokeStyle='rgba(224,82,96,.5)'; g.lineWidth=3; g.lineCap='round';
+    for(var r=0;r<8;r++){ var ry = oy+30+r*42;
+      g.beginPath(); g.moveTo(ox+8,ry); g.lineTo(ox+58,ry);
+      g.moveTo(ox+542,ry); g.lineTo(ox+592,ry); g.stroke(); }
+    PP.pill(g,ox+228,oy+8,144,22,'rgba(224,82,96,.92)');
+    PP.text(g,'★ EXPRESS ×2 PTS',ox+300,oy+20,12.5,'#ffffff','center');
+  }
+  if(m === 'sepia'){ g.fillStyle='rgba(160,110,50,.34)';
+    g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
+    PP.pill(g,ox+232,oy+8,136,22,'rgba(120,82,40,.92)');
+    PP.text(g,'SEPIA POST +30s',ox+300,oy+20,12.5,'#fff8e6','center'); }
+  if(m === 'mirror' && isRight){
+    PP.pill(g,ox+212,oy+8,176,22,'rgba(58,167,201,.94)');
+    PP.text(g,'⇋ MIRRORED TRUTH',ox+300,oy+20,12.5,'#ffffff','center'); }
+  if(m === 'fragile'){
+    PP.pill(g,ox+216,oy+8,168,22,'rgba(201,93,138,.94)');
+    PP.text(g,'FRAGILE — 2 STRIKES',ox+300,oy+20,12.5,'#ffffff','center'); }
+  if(m === 'chain'){
+    PP.pill(g,ox+222,oy+8,156,22,'rgba(242,166,90,.94)');
+    PP.text(g,'★ CHAIN POSTAGE',ox+300,oy+20,12.5,'#ffffff','center'); }
+  if(m === 'wander'){
+    PP.pill(g,ox+214,oy+8,172,22,'rgba(122,90,248,.94)');
+    PP.text(g,'DRIFTING POST '+Math.max(0,Math.ceil(8-G.wanderCycle))+'s',ox+300,oy+20,12.5,'#ffffff','center'); }
+  if(m === 'echo' && G.sonarQuad){
+    g.strokeStyle='rgba(122,160,255,'+(0.85*G.sonar)+')'; g.lineWidth=4;
+    [26,52,78].forEach(function(rad){
+      PP.circ(g,ox+G.sonarQuad.x,oy+G.sonarQuad.y,rad*(1.6-G.sonar*0.6)); g.stroke(); });
+    PP.pill(g,ox+230,oy+8,140,22,'rgba(86,86,168,.94)');
+    PP.text(g,'ECHO SONAR',ox+300,oy+20,12.5,'#ffffff','center'); }
+  if(m === 'flash' && G.frost){
+    g.fillStyle='rgba(216,236,255,.78)'; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
+    g.strokeStyle='rgba(255,255,255,.9)'; g.lineWidth=2;
+    for(var f2=0;f2<26;f2++){ var fx2=ox+((f2*173)%580)+10, fy2=oy+((f2*97)%320)+10;
+      g.beginPath(); g.moveTo(fx2-8,fy2); g.lineTo(fx2+8,fy2);
+      g.moveTo(fx2,fy2-8); g.lineTo(fx2,fy2+8); g.stroke(); }
+    PP.pill(g,ox+196,oy+150,208,30,'rgba(58,110,160,.94)');
+    PP.text(g,'FROSTED — STAMP FROM MEMORY',ox+300,oy+166,13,'#ffffff','center'); }
+  if(m === 'curtain' && isRight && G.curtain > 0){
+    var cw = PP.PANEL_W * G.curtain;
+    var cg = g.createLinearGradient(ox,0,ox+cw,0);
+    cg.addColorStop(0,'#8a2a3a'); cg.addColorStop(0.5,'#c0394f'); cg.addColorStop(1,'#8a2a3a');
+    g.fillStyle = cg; g.fillRect(ox,oy,cw,PP.PANEL_H);
+    g.fillStyle='rgba(0,0,0,.22)';
+    for(var fx3=0;fx3<cw;fx3+=34) g.fillRect(ox+fx3,oy,13,PP.PANEL_H);
+    g.fillStyle='#f2c94c'; g.fillRect(ox,oy,cw,10); g.fillRect(ox,oy+PP.PANEL_H-12,cw,12);
+    if(G.curtain>0.6){ PP.pill(g,ox+196,oy+150,208,30,'rgba(40,22,52,.9)');
+      PP.text(g,'CURTAIN CALL — MEMORISE!',ox+300,oy+166,13,'#ffe45e','center'); } }
+  if(m === 'curtain' && isRight && !G.curtain){
+    var left2 = 4.8 - (G.curtainCycle % 6);
+    if(left2 < 1.6){ PP.pill(g,ox+224,oy+8,152,22,'rgba(192,57,79,.94)');
+      PP.text(g,'CURTAIN IN '+left2.toFixed(1)+'s',ox+300,oy+20,12.5,'#ffffff','center'); } }
+  g.restore();
+};
+
+PP.drawNightOverlay = function(g, G, ox, oy){
+  g.save(); g.beginPath(); g.rect(ox,oy,PP.PANEL_W,PP.PANEL_H); g.clip();
+  var mx = G.mouse.panelX !== null && G.mouse.panelX !== undefined ? G.mouse.panelX : 300;
+  var my = G.mouse.panelY !== null && G.mouse.panelY !== undefined ? G.mouse.panelY : 180;
+  var gr = g.createRadialGradient(ox+mx,oy+my,60,ox+mx,oy+my,270);
+  gr.addColorStop(0,'rgba(10,10,40,0)'); gr.addColorStop(0.55,'rgba(10,10,40,.26)');
+  gr.addColorStop(1,'rgba(8,8,36,.60)');
+  g.fillStyle = gr; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
+  PP.circ(g,ox+mx,oy+my,44); g.strokeStyle='rgba(255,228,94,.85)'; g.lineWidth=3; g.stroke();
+  PP.pill(g,ox+222,oy+8,156,22,'rgba(42,42,110,.94)');
+  PP.text(g,'★ LANTERN NIGHT',ox+300,oy+20,12.5,'#ffe45e','center');
+  g.restore();
+};
+
+PP.drawAlbum = function(g, G){
+  g.fillStyle='rgba(18,14,42,.96)'; g.fillRect(0,0,1280,480);
+  PP.text(g,'✉ PARALLAX POST ALBUM',640,34,27,'#fff8e6','center');
+  PP.text(g,'POSTCARDS '+G.postcardsOwned.size+'/'+PP.POSTCARDS.length+
+    ' · SCENE STAMPS '+G.stampsOwned.size+'/'+PP.TOTAL_SCENES+
+    ' · ACHIEVEMENTS '+G.achievementsOwned.size+'/'+PP.ACHIEVEMENTS.length,
+    640,60,14,'#f2c94c','center');
+  for(var wi=0;wi<16;wi++){
+    var col = wi%8, row = Math.floor(wi/8);
+    var x = 26+col*156, y = 82+row*128;
+    PP.text(g,PP.WORLDS[wi].name.toUpperCase(),x+72,y,10.5,'#c9bfe8','center');
+    for(var k=0;k<6;k++){
+      PP.drawPostcardThumb(g, PP.POSTCARDS[wi*6+k],
+        x+(k%3)*49, y+10+Math.floor(k/3)*44, 45, 40, G.postcardsOwned.has(wi*6+k));
+    }
+  }
+  // stamp strip: one mini stamp per scene, lit when collected
+  PP.text(g,'SCENE STAMPS (1 PER SCENE)',640,352,12,'#c9bfe8','center');
+  for(var s=0;s<PP.TOTAL_SCENES;s++){
+    var sx = 90 + (s%80)*13.8, sy = 368 + Math.floor(s/80)*17;
+    PP.rr(g,sx,sy,10,13,2);
+    g.fillStyle = G.stampsOwned.has(s+1)
+      ? 'hsl('+((s*37)%360)+',70%,62%)' : 'rgba(255,255,255,.13)';
+    g.fill();
+  }
+  PP.text(g,'Press A or click to return to the hunt',640,466,12.5,'#8a7fc9','center','normal');
+};
+
+PP.drawOverlayCard = function(g, title, lines, accent){
+  g.fillStyle='rgba(18,14,42,.62)'; g.fillRect(0,0,1280,480);
+  PP.rr(g,390,128,500,224,18); g.fillStyle='#fff8e6'; g.fill();
+  g.strokeStyle=accent||'#f2c94c'; g.lineWidth=4; g.stroke();
+  PP.text(g,title,640,172,30,'#2e2560','center');
+  lines.forEach(function(line,i){
+    PP.text(g,line,640,212+i*27,15,'#4a4270','center','normal'); });
+};

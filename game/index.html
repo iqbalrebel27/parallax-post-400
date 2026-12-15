@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PARALLAX POST — twin-panel postmark hunt · 400 scenes, 16 worlds, 112 props, 13 mutations, 12 modes, 96 postcards</title>
+<style>
+  html,body{margin:0;padding:0;background:#14102a;height:100%;overflow:hidden}
+  #wrap{display:flex;align-items:center;justify-content:center;height:100vh;background:radial-gradient(1200px 600px at 50% 40%,#2a2158,#14102a)}
+  canvas{width:min(1280px,100vw);height:auto;aspect-ratio:1280/480;box-shadow:0 18px 60px rgba(0,0,0,.55);border-radius:10px;cursor:crosshair}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="1280" height="480"></canvas></div>
+<script src="src/data-worlds.js"></script>
+<script src="src/props.js"></script>
+<script src="src/mascots.js"></script>
+<script src="src/scene-gen.js"></script>
+<script src="src/mutations.js"></script>
+<script src="src/modes.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/render.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/shots.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
