@@ -282,7 +282,10 @@ function render(now){
     if(!d.found) return;
     [0,1].forEach(function(side){
       var p = diffScreenPos(d, side);
-      PP.drawFoundRing(g, p.x, p.y, 29, now, scene.mode.id==='chain');
+      // diff.y is already the prop body centre; hero gets a bigger ring.
+      // The few name plates sit at the feet, below the ring — never covered.
+      PP.drawFoundRing(g, p.x, p.y, d.index === scene.heroIndex ? 46 : 31,
+        now, scene.mode.id==='chain');
     });
   });
   if(scene.mode.id === 'chain'){
@@ -319,11 +322,17 @@ function render(now){
       PP.circ(g,(side?L.rightX:L.leftX)+wx,L.panelY+G.wanderFlash.y,48);
       g.strokeStyle='rgba(180,160,255,.9)'; g.lineWidth=4; g.stroke(); });
   }
+  // name plates + glyph badges redrawn over rings: a ring never covers a label
+  PP.drawPanelLabels(g, scene, scene.objects, L.leftX, L.panelY, false);
+  PP.drawPanelLabels(g, scene, scene.rightObjects, L.rightX, L.panelY, mirror);
   PP.drawModeOverlay(g, G, L.leftX, L.panelY, false);
   PP.drawModeOverlay(g, G, L.rightX, L.panelY, true);
   if(scene.mode.id === 'night'){
     PP.drawNightOverlay(g, G, L.leftX, L.panelY);
     PP.drawNightOverlay(g, G, L.rightX, L.panelY);
+    // labels glow back over the dark: dramatic scene, fair comparison
+    PP.drawPanelLabels(g, scene, scene.objects, L.leftX, L.panelY, false);
+    PP.drawPanelLabels(g, scene, scene.rightObjects, L.rightX, L.panelY, mirror);
   }
   if(G.flashFx > 0){ g.fillStyle='rgba(255,255,255,'+(G.flashFx*1.6)+')';
     g.fillRect(0,0,1280,480); }

@@ -64,15 +64,23 @@ PP.makeScene = function(level, modeOverride){
   // themed pool, each prop at most twice per scene
   var bag = PP.shuffle(world.pool.concat(world.pool), rand);
   var objects = pts.map(function(pt, i){
-    var depth = 0.54 + (pt.y - 96) / 240 * 0.40; // nearer = bigger
+    var depth = 0.60 + (pt.y - 96) / 240 * 0.44; // nearer = bigger, back row still readable
     return {propId: bag[i % bag.length], x: pt.x, y: pt.y,
       s: depth * (0.92 + rand()*0.16), glyph: Math.floor(rand()*4),
       flip: rand() < 0.3};
   });
   objects.sort(function(a,b){ return a.y - b.y; });
+  // HERO object: the prop nearest panel centre-front becomes the scene's
+  // star — drawn 1.58x with aura/plinth and the one big name plate, so a
+  // single detailed object dominates every panel at thumbnail size.
+  var heroIndex = 0, heroBest = 1e9;
+  objects.forEach(function(o, i){
+    var d = Math.hypot(o.x - 300, (o.y - 242) * 1.35);
+    if(d < heroBest){ heroBest = d; heroIndex = i; }
+  });
   var diffCount = 7 + Math.floor(local/6) + (mode.id==='festival' ? 2 : 0);
   var scene = {level:level, worldIndex:wi, local:local, world:world,
-    layout:layout, mode:mode, objects:objects, diffCount:diffCount,
+    layout:layout, mode:mode, objects:objects, heroIndex:heroIndex, diffCount:diffCount,
     backdropSeed: level * 40503 + 11};
   PP.applyMutations(scene, rand);
   return scene;

@@ -17,17 +17,21 @@ gone. That one meter changes how brave you click, every second.
   medallion and a full front row, riverbank diagonal, cluster
   hamlets), so no two neighbouring scenes share a composition
 - **112 prop families** — distinct silhouettes (proven by alpha-channel
-  hash in `verify.mjs`), themed pools of 15–16 per world, labels locked to
-  their objects with a colour-coded glyph badge in every label pill (gold
-  star / pink heart / cyan diamond / green disc)
+  hash in `verify.mjs`), themed pools of 15–16 per world. Every scene
+  stages one **HERO prop at 1.58×** on a gold plinth with aura, sunburst
+  and sparkles; only the hero + 5 front props carry big name plates
+  (≥10.5px, hero 13px, zero overlaps audited across all 400 scenes),
+  every other prop wears just its colour-coded glyph badge (gold star /
+  pink heart / cyan diamond / green disc) — clean, colourful panels
 - **3,506 differences** across the 400 scenes, in **13 mutation kinds**:
   vanished, extra, repainted, resized, mirrored, shifted, dotted,
   detail-off, tilted, swapped, doubled, shadow, glyph (the glyph flips to
   the opposite shape+colour, so it reads at a glance)
 - **12 rule-changing modes** rotating by level: Curtain Call (right panel
   curtained 1.2s every 6s), Drifting Post (unfound differences relocate
-  every 8s), Mirror Post, Lantern Night (the lantern spotlight drifts
-  around your cursor, sweeping new props into the light), Express Rush,
+  every 8s), Mirror Post, Lantern Night (deep indigo dark, stars, fireflies and a crescent moon;
+  the lantern spotlight drifts around your cursor, labels glow back
+  over the dark so comparison stays fair), Express Rush,
   Chain Postage, Fragile Parcel, Festival Post (+2 differences), Loupe
   Lens, Flash Memory (frosted scene, stamp from memory), Echo Sonar,
   Sepia Post — the full rule of the current mode is printed in the strip,
@@ -35,7 +39,8 @@ gone. That one meter changes how brave you click, every second.
 - **16 postmaster mascots**, a different silhouette per world, shown big
   on a gold postmark badge in the strip, with
   search / celebrate / hurt / hint poses
-- **96 postcards** with real thumbnails, **400 scene stamps** (one per
+- **96 postcards** with real thumbnails (hero prop, stamp and name plate
+  on every card), **400 scene stamps** (one per
   scene) in a full album screen, **16 achievements**
 
 ## How to play
@@ -53,7 +58,9 @@ rings appear on both panels; the centre counter shows how many remain).
 
 `node verify.mjs` (headless Chrome) checks the counts from the code,
 hashes all 112 prop silhouettes and 16 mascot silhouettes for uniqueness,
-audits all 3,506 differences, takes the 4 screenshots from real renders
+audits all 3,506 differences, proves ≤6 big labels per panel with zero
+overlaps in all 400 scenes and measures the night darkness from real
+canvas pixels, takes the 4 screenshots from real renders
 (`?shot=1..4`), and plays with real input: correct/wrong clicks, hint,
 level clear, mirror-panel click, curtain coverage, drifting differences
 and keyboard stamping — zero console errors.

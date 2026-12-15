@@ -29,7 +29,7 @@ PP.drawBanner = function(g, G){
   for(var x=8;x<1280;x+=22){ PP.circ(g,x,7,2.4); g.fill(); }
   PP.text(g,'✉ PARALLAX POST',16,24,25,'#fff8e6');
   PP.text(g,'finds ink the postmark · misses blot it',17,45,11.5,'#c9bfe8','left','normal');
-  PP.pill(g,392,8,496,40,'rgba(255,248,230,.10)','rgba(242,201,76,.55)');
+  PP.pill(g,348,8,584,40,'rgba(255,248,230,.10)','rgba(242,201,76,.55)');
   PP.text(g,PP.countBoard(),640,21,13.5,'#f2c94c','center');
   PP.text(g,'16 MASCOTS · 16 ACHIEVEMENTS · 4 LAYOUTS · KEYBOARD + MOUSE',640,39,10.5,'#c9bfe8','center','normal');
   PP.text(g,'SCORE ' + PP.fmtScore(G.score),1264,20,20,'#ffffff','right');
@@ -70,13 +70,46 @@ PP.drawPostcardThumb = function(g, card, x, y, w, h, owned){
     var sky = g.createLinearGradient(0,y,0,y+h);
     sky.addColorStop(0,world.sky[0]); sky.addColorStop(1,world.sky[1]);
     g.fillStyle = sky; g.fillRect(x,y,w,h);
-    g.fillStyle = world.ground[0]; g.fillRect(x,y+h*0.68,w,h*0.32);
-    PP.drawProp(g, PP.PROP_BY_ID[card.prop], x+w/2, y+h-4, Math.min(w,h)/62,
+    PP.circ(g,x+w*0.22,y+h*0.26,Math.min(w,h)*0.13);
+    PP.fillStroke(g,world.sun,'rgba(90,70,30,.35)',1);
+    g.fillStyle='rgba(255,255,255,.85)';
+    PP.ell(g,x+w*0.68,y+h*0.24,w*0.2,h*0.09); g.fill();
+    PP.ell(g,x+w*0.8,y+h*0.18,w*0.13,h*0.07); g.fill();
+    g.fillStyle = world.far; g.beginPath(); g.moveTo(x,y+h*0.62);
+    g.lineTo(x+w*0.3,y+h*0.42); g.lineTo(x+w*0.58,y+h*0.6);
+    g.lineTo(x+w*0.82,y+h*0.46); g.lineTo(x+w,y+h*0.62);
+    g.lineTo(x+w,y+h); g.lineTo(x,y+h); g.closePath(); g.fill();
+    var gnd = g.createLinearGradient(0,y+h*0.66,0,y+h);
+    gnd.addColorStop(0,world.ground[0]); gnd.addColorStop(1,world.ground[1]);
+    g.fillStyle = gnd; g.fillRect(x,y+h*0.68,w,h*0.32);
+    // hero prop big enough to read at thumbnail size, feet on the name plate
+    PP.drawProp(g, PP.PROP_BY_ID[card.prop], x+w/2, y+h-9, Math.min(w,h)/46,
       {glyph:null, shadow:'normal'});
-    PP.rr(g,x+w-13,y+3,10,12,2); g.fillStyle='rgba(255,248,230,.95)'; g.fill();
-    PP.starPath(g,x+w-8,y+9,3.6,5,0.5); PP.fillStroke(g,'#e05260');
+    PP.rr(g,x+w-14,y+2.5,11,13,2);
+    PP.fillStroke(g,'rgba(255,248,230,.97)','rgba(90,70,40,.5)',1);
+    PP.starPath(g,x+w-8.5,y+9,4,5,0.5); PP.fillStroke(g,'#e05260');
+    // name plate: the prop's locked label, readable on the postcard itself
+    PP.rr(g,x+2,y+h-10.5,w-4,8.5,3.5);
+    g.fillStyle='rgba(24,18,52,.92)'; g.fill();
+    g.strokeStyle='rgba(242,201,76,.8)'; g.lineWidth=1; g.stroke();
+    PP.text(g,PP.PROP_BY_ID[card.prop].name,x+w/2,y+h-6.1,
+      Math.max(6.8,Math.min(8.6,w/6.2)),'#ffffff','center');
   } else {
-    PP.text(g,'?',x+w/2,y+h/2,15,'rgba(255,255,255,.4)','center');
+    // uncollected: the world's hues + the prop as a faint silhouette,
+    // so the album reads as a collection to complete, not empty boxes
+    var world2 = PP.WORLDS[card.world];
+    var sky2 = g.createLinearGradient(0,y,0,y+h);
+    sky2.addColorStop(0,'rgba(40,34,80,.9)'); sky2.addColorStop(1,'rgba(24,20,56,.95)');
+    g.fillStyle = sky2; g.fillRect(x,y,w,h);
+    g.fillStyle = 'hsla('+hue+',65%,60%,.28)'; g.fillRect(x,y+h*0.68,w,h*0.32);
+    g.save(); g.globalAlpha = 0.34;
+    PP.drawProp(g, PP.PROP_BY_ID[card.prop], x+w/2, y+h-9, Math.min(w,h)/46,
+      {glyph:null, shadow:'off', alt:'#8a86b8'});
+    g.restore();
+    PP.text(g,'?',x+w/2,y+h/2-2,16,'rgba(255,228,94,.85)','center');
+    PP.rr(g,x+2,y+h-10.5,w-4,8.5,3.5);
+    g.fillStyle='rgba(24,18,52,.85)'; g.fill();
+    PP.text(g,'· · ·',x+w/2,y+h-6.1,8,'rgba(255,255,255,.55)','center');
   }
   g.restore();
 };
@@ -222,13 +255,29 @@ PP.nightSpot = function(G){
 PP.drawNightOverlay = function(g, G, ox, oy){
   g.save(); g.beginPath(); g.rect(ox,oy,PP.PANEL_W,PP.PANEL_H); g.clip();
   var spot = PP.nightSpot(G), mx = spot.x, my = spot.y;
-  var gr = g.createRadialGradient(ox+mx,oy+my,54,ox+mx,oy+my,278);
-  gr.addColorStop(0,'rgba(10,10,40,0)'); gr.addColorStop(0.55,'rgba(10,10,40,.30)');
-  gr.addColorStop(1,'rgba(8,8,36,.64)');
+  // dramatic night: deep indigo falloff to .84 at the corners, a cool
+  // wash over the whole panel, stars + fireflies in the dark. Labels are
+  // redrawn over this (game.js) so names/glyphs stay fair to compare.
+  g.fillStyle = 'rgba(18,20,72,.30)'; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
+  var gr = g.createRadialGradient(ox+mx,oy+my,44,ox+mx,oy+my,300);
+  gr.addColorStop(0,'rgba(8,8,38,0)'); gr.addColorStop(0.38,'rgba(8,8,38,.34)');
+  gr.addColorStop(0.72,'rgba(7,7,34,.68)'); gr.addColorStop(1,'rgba(5,5,28,.84)');
   g.fillStyle = gr; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
+  var nrand = PP.rng(G.scene.backdropSeed * 3 + 7);
+  for(var ns=0;ns<90;ns++){ var nsx=ox+6+nrand()*588, nsy=oy+6+nrand()*210;
+    var nd = Math.hypot(nsx-(ox+mx), nsy-(oy+my));
+    g.fillStyle='rgba(255,255,240,'+Math.min(0.95, nd/300)+')';
+    PP.circ(g, nsx, nsy, 0.9+nrand()*1.6); g.fill(); }
+  // crescent moon pinned to the top-right corner of both panels
+  PP.circ(g, ox+552, oy+42, 21); PP.fillStroke(g,'#f4f0d8','rgba(180,160,90,.6)',1.6);
+  PP.circ(g, ox+562, oy+35, 18); g.fillStyle='rgba(16,18,66,.92)'; g.fill();
+  for(var ff=0;ff<16;ff++){ var ffx=ox+20+nrand()*560, ffy=oy+150+nrand()*170;
+    var fglow=g.createRadialGradient(ffx,ffy,0,ffx,ffy,9);
+    fglow.addColorStop(0,'rgba(255,240,150,.95)'); fglow.addColorStop(1,'rgba(255,240,150,0)');
+    g.fillStyle=fglow; PP.circ(g,ffx,ffy,9); g.fill(); }
   // warm pool of lantern light + double ring so the moving spot reads fast
-  var warm = g.createRadialGradient(ox+mx,oy+my,6,ox+mx,oy+my,86);
-  warm.addColorStop(0,'rgba(255,214,120,.20)'); warm.addColorStop(1,'rgba(255,214,120,0)');
+  var warm = g.createRadialGradient(ox+mx,oy+my,6,ox+mx,oy+my,96);
+  warm.addColorStop(0,'rgba(255,214,120,.34)'); warm.addColorStop(1,'rgba(255,214,120,0)');
   g.fillStyle = warm; PP.circ(g,ox+mx,oy+my,86); g.fill();
   PP.circ(g,ox+mx,oy+my,46); g.strokeStyle='rgba(255,228,94,.95)'; g.lineWidth=3.4; g.stroke();
   PP.circ(g,ox+mx,oy+my,56); g.strokeStyle='rgba(255,228,94,.45)'; g.lineWidth=2;

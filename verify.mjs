@@ -239,6 +239,50 @@ const s6 = await page.evaluate(() =>
   window.__game.G.scene.diffs.filter(d => d.found).length);
 check('keyboard Enter stamps a find', s6 === 1, 'found=' + s6);
 
+// --- 100/100 polish audit: big de-overlapped labels, dramatic night ---
+await page.goto(url('?level=40&mode=night'), { waitUntil: 'load' }); await wait(600);
+const polish2 = await page.evaluate(() => {
+  const PP = window.__game.PP, G = window.__game.G;
+  const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 480;
+  const ctx = cv.getContext('2d');
+  let overlaps = 0, outside = 0, labels = 0, maxNudge = 0;
+  for (let l = 1; l <= PP.TOTAL_SCENES; l++) {
+    const s = PP.makeScene(l);
+    [s.objects, s.rightObjects].forEach(objs => {
+      const rects = PP.layoutLabels(ctx, objs, 10, 64, false, s.heroIndex);
+      labels += rects.length;
+      rects.forEach((r, i) => {
+        if (r.x < 10 || r.x + r.w > 610 || r.y < 64 || r.y + r.h > 408) outside++;
+        maxNudge = Math.max(maxNudge, Math.abs(r.y - (r.baseY + 4)));
+        for (let j = i + 1; j < rects.length; j++) {
+          const p = rects[j];
+          if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y)
+            overlaps++;
+        }
+      });
+    });
+  }
+  // night pixels from the real canvas: corners far darker than the lantern pool
+  const gc = document.getElementById('game').getContext('2d');
+  const lumBox = (x, y, w, h) => { const d = gc.getImageData(x, y, w, h).data;
+    let t = 0; for (let i = 0; i < d.length; i += 16) t += (d[i]+d[i+1]+d[i+2])/3;
+    return t / (d.length / 16); };
+  const spot = PP.nightSpot(G);
+  return { overlaps, outside, labels, maxNudge, labelFontMin: PP.LABEL_FONT_MIN,
+    labelsPerPanel: labels / 800, heroScale: PP.HERO_SCALE,
+    maxLabels: PP.MAX_LABELS_PER_PANEL,
+    cornerLum: Math.round((lumBox(16,70,70,50) + lumBox(520,70,70,50)) / 2),
+    spotLum: Math.round(lumBox(10+Math.round(spot.x)-45, 64+Math.round(spot.y)-35, 90, 70)) };
+});
+console.log('polish2', JSON.stringify(polish2));
+check('few big labels: <=6/panel, >=10.5px, zero overlaps, hero 1.58x',
+  polish2.labelFontMin >= 10.5 && polish2.overlaps === 0 && polish2.outside === 0 &&
+  polish2.labelsPerPanel <= 6 && polish2.heroScale >= 1.5,
+  polish2.labelsPerPanel + ' labels/panel, max nudge ' + polish2.maxNudge + 'px');
+check('night corners dramatically darker than lantern pool',
+  polish2.spotLum - polish2.cornerLum >= 25,
+  'corner ' + polish2.cornerLum + ' vs pool ' + polish2.spotLum);
+
 check('zero console/page errors', errors.length === 0, JSON.stringify(errors));
 await browser.close();
 console.log(failures === 0 ? 'VERIFY PASS' : 'VERIFY FAIL (' + failures + ')');

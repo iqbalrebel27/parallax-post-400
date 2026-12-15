@@ -29,7 +29,10 @@ PP.drawMascot = function(g, mascot, x, y, s, pose){
   var m = mascot, hurt = pose === 'hurt', cel = pose === 'celebrate';
   g.save(); g.translate(x, y); g.scale(s, s);
   if(hurt) g.rotate(-0.07);
-  PP.ell(g, 0, 2, 24, 5); g.fillStyle = 'rgba(30,25,55,.3)'; g.fill();
+  PP.ell(g, 2, 3, 27, 6); g.fillStyle = 'rgba(30,25,55,.22)'; g.fill();
+  PP.ell(g, 0, 2, 21, 4.4); g.fillStyle = 'rgba(24,18,48,.4)'; g.fill();
+  g.shadowColor='rgba(28,20,56,.45)'; g.shadowBlur=6;
+  g.shadowOffsetX=3; g.shadowOffsetY=4;
   // behind-body silhouettes first
   if(m.ears === 'dragonwings' || m.ears === 'wings'){
     [-1,1].forEach(function(sd){
@@ -62,6 +65,13 @@ PP.drawMascot = function(g, mascot, x, y, s, pose){
   PP.fillStroke(g, PP.grad(g,0,-51,0,PP.shade(m.body, m.id==='panda'?0:28), m.body),
     'rgba(40,30,60,.5)');
   PP.ell(g, 0, -18, bw*0.62, 15); PP.fillStroke(g, m.belly);
+  g.shadowBlur=0; g.shadowOffsetX=0; g.shadowOffsetY=0;
+  // key-light highlight + belly shading so the mascot is modelled, not flat
+  var mSheen=g.createRadialGradient(-8,-44,2,-8,-44,26);
+  mSheen.addColorStop(0,'rgba(255,255,255,.34)'); mSheen.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=mSheen; PP.ell(g,-8,-40,13,17); g.fill();
+  g.strokeStyle='rgba(40,30,60,.20)'; g.lineWidth=2.2; g.beginPath();
+  g.ellipse(0,-18,bw*0.62,15,0,0.25*Math.PI,0.75*Math.PI); g.stroke();
   if(m.id === 'bee'){ g.save(); PP.ell(g,0,-26,bw,25); g.clip();
     g.fillStyle = '#3d3d5c'; g.fillRect(-bw,-38,bw*2,8); g.fillRect(-bw,-22,bw*2,8);
     g.restore(); PP.ell(g,0,-18,bw*0.62,15); PP.fillStroke(g,'rgba(255,243,176,.85)'); }

@@ -936,14 +936,40 @@ PP.drawProp = function(g, prop, x, y, s, opts){
   var c1 = opts.alt || prop.c1, c2 = opts.alt ? PP.shade(opts.alt, 55) : prop.c2;
   g.save(); g.translate(x, y);
   if(opts.shadow !== 'off'){
-    PP.ell(g, 2*s, 3*s, 26*s, 6*s);
-    g.fillStyle = opts.shadow === 'glow' ? 'rgba(224,82,96,.55)' : 'rgba(30,25,55,.28)';
+    // layered contact shadow: wide soft pool + dark core, offset from the
+    // light, so every prop sits IN the scene instead of on it. Position-
+    // seeded ground tuft (same in both panels) grounds the feet.
+    var seed = Math.abs(Math.round(x*7 + y*13)) % 5;
+    PP.ell(g, 4*s, 4*s, 31*s, 7.5*s);
+    g.fillStyle = opts.shadow === 'glow' ? 'rgba(224,82,96,.4)' : 'rgba(30,25,55,.20)';
     g.fill();
+    PP.ell(g, 2*s, 3*s, 24*s, 5.5*s);
+    g.fillStyle = opts.shadow === 'glow' ? 'rgba(224,82,96,.6)' : 'rgba(26,20,50,.38)';
+    g.fill();
+    g.strokeStyle = 'rgba(46,90,52,.55)'; g.lineWidth = 2*s; g.lineCap='round';
+    for(var tu=0;tu<5;tu++){ var tx2 = (-22+tu*11+seed)*s;
+      g.beginPath(); g.moveTo(tx2, 3*s);
+      g.quadraticCurveTo(tx2-2*s, -3*s, tx2-(3+seed)*s, -(6+((tu+seed)%3)*2.4)*s);
+      g.stroke(); }
+    g.fillStyle = 'rgba(255,250,235,.5)';
+    PP.ell(g, -16*s, 3.4*s, 5*s, 2*s); g.fill();
+    PP.ell(g, 17*s, 3.8*s, 4*s, 1.7*s); g.fill();
   }
   g.scale((opts.flip ? -1 : 1) * s, s);
   if(opts.rotate) g.rotate(opts.rotate);
   var painter = PP.PAINTERS[prop.kind];
-  if(painter) painter(g, prop, {c1:c1, c2:c2, detail: opts.detail !== false});
+  if(painter){
+    // depth comes from the layered contact shadow + sheen (shadowBlur
+    // per prop would halve the frame rate — measured, not guessed)
+    painter(g, prop, {c1:c1, c2:c2, detail: opts.detail !== false});
+    // key-light sheen: a soft highlight kiss top-left of the body mass
+    if(opts.shadow !== 'off'){
+      var sheen = g.createRadialGradient(-13,-46,2,-13,-46,30);
+      sheen.addColorStop(0,'rgba(255,255,255,.20)');
+      sheen.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle = sheen; PP.ell(g,-13,-40,20,24); g.fill();
+    }
+  }
   if(opts.pattern){
     g.fillStyle = 'rgba(255,255,255,.92)';
     [[-16,-18],[0,-30],[16,-18],[-8,-44],[10,-46],[0,-10]].forEach(function(q){
