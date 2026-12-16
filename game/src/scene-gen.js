@@ -53,6 +53,31 @@ PP.layoutPoints = function(layout, rand){
   return pts;
 };
 
+// The IMPORTANT props of a scene: the hero plus up to 4 front-row props
+// (spaced apart, unique names). Only these ever carry a name plate and
+// the colour-coded glyph inside it — supporting props carry NO glyph
+// badge at all, so panels stay clean and the glyph reads big. Defined
+// here (before mutations.js runs) so the GLYPH mutation can be steered
+// onto an important prop whose plate will actually draw the glyph.
+PP.MAX_LABELS_PER_PANEL = 5;
+PP.importantIndices = function(scene){
+  var objects = scene.objects, heroIndex = scene.heroIndex;
+  var chosen = [heroIndex], names = {};
+  names[objects[heroIndex].propId] = true;
+  objects.map(function(o,i){ return i; })
+    .filter(function(i){ return i !== heroIndex; })
+    .sort(function(a,b){ return objects[b].y - objects[a].y; })
+    .forEach(function(i){
+      if(chosen.length >= PP.MAX_LABELS_PER_PANEL) return;
+      if(names[objects[i].propId]) return;
+      var spaced = chosen.every(function(j){
+        return Math.abs(objects[i].x - objects[j].x) > 112 ||
+               Math.abs(objects[i].y - objects[j].y) > 48; });
+      if(spaced){ chosen.push(i); names[objects[i].propId] = true; }
+    });
+  return chosen;
+};
+
 PP.makeScene = function(level, modeOverride){
   var wi = Math.floor((level-1) / PP.LEVELS_PER_WORLD);
   var local = (level-1) % PP.LEVELS_PER_WORLD;

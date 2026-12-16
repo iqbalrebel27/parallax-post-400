@@ -351,8 +351,11 @@ const polish2 = await page.evaluate(() => {
     return sh.stamps < sh.level &&
       sh.cards <= (wi + 1) * PP.POSTCARDS_PER_WORLD && sh.best >= sh.score;
   });
-  // badge audit: fewer, bigger, never stacked, glyph targets badged
+  // glyph audit: glyph ONLY inside hero/important name plates
+  // (<=5/panel, no floating badge on supporting props), carriers
+  // never stacked, every glyph target plated + important
   let badgeCount = 0, badgeStacks = 0, glyphUnbadged = 0;
+  let glyphTotal = 0, glyphImportant = 0, supportBadges = 0;
   for (let l = 1; l <= PP.TOTAL_SCENES; l++) {
     const s = PP.makeScene(l);
     const idxs = PP.badgeIndices(s);
@@ -362,8 +365,14 @@ const polish2 = await page.evaluate(() => {
     for (let i = 0; i < pts.length; i++)
       for (let j = i + 1; j < pts.length; j++)
         if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < 18) badgeStacks++;
+    const labelled = PP.labeledIndices(s);
+    idxs.forEach(i => { if (!labelled.includes(i)) supportBadges++; });
+    const important = PP.importantIndices(s);
     s.diffs.filter(d => d.kind === 'glyph').forEach(d => {
-      if (!idxs.includes(d.index)) glyphUnbadged++; });
+      glyphTotal++;
+      if (!idxs.includes(d.index)) glyphUnbadged++;
+      if (important.includes(d.index) && d.index !== s.heroIndex)
+        glyphImportant++; });
   }
   // postcard thumbnails: render every card, hash the pixels — all distinct
   const thumbHashes = new Set();
@@ -384,6 +393,7 @@ const polish2 = await page.evaluate(() => {
   return { overlaps, outside, labels, maxNudge, labelFontMin: PP.LABEL_FONT_MIN,
     labelsPerPanel: labels / (PP.TOTAL_SCENES * 2),
     badgesPerPanel: badgeCount / PP.TOTAL_SCENES, badgeStacks, glyphUnbadged,
+    glyphTotal, glyphImportant, supportBadges,
     thumbUnique: thumbHashes.size, thumbTotal: PP.POSTCARDS.length, heroScale: PP.HERO_SCALE,
     maxLabels: PP.MAX_LABELS_PER_PANEL, labelLeaks, dupLabels,
     propClumps, twinClumps, minWorldLum, shotSane,
@@ -404,19 +414,24 @@ check('anti-overlap props: no clumps, twins never near each other',
   'clumps ' + polish2.propClumps + ', twin clumps ' + polish2.twinClumps);
 check('all 18 worlds bright (backdrop mean luminance)',
   polish2.minWorldLum >= 105, 'darkest world mean ' + polish2.minWorldLum);
-check('few big glyph badges, never stacked, glyph targets badged',
-  polish2.glyphBadgeR >= 7 && polish2.badgesPerPanel <= 16 &&
-  polish2.badgeStacks === 0 && polish2.glyphUnbadged === 0 &&
+check('glyph only on hero/important plates, no supporting badges',
+  polish2.glyphBadgeR >= 7 && polish2.badgesPerPanel <= 5 &&
+  polish2.badgesPerPanel === polish2.labelsPerPanel &&
+  polish2.supportBadges === 0 && polish2.badgeStacks === 0 &&
+  polish2.glyphUnbadged === 0 &&
+  polish2.glyphImportant === polish2.glyphTotal && polish2.glyphTotal > 200 &&
   polish2.hudMinFont >= 12,
-  polish2.badgesPerPanel.toFixed(1) + ' badges/panel r=' + polish2.glyphBadgeR +
-  ', stacks ' + polish2.badgeStacks + ', HUD>=' + polish2.hudMinFont + 'px');
+  polish2.badgesPerPanel.toFixed(1) + ' glyph plates/panel r=' + polish2.glyphBadgeR +
+  ', supporting badges ' + polish2.supportBadges +
+  ', glyph targets important ' + polish2.glyphImportant + '/' + polish2.glyphTotal +
+  ', HUD>=' + polish2.hudMinFont + 'px');
 check('every postcard thumbnail distinct (pixel hash)',
   polish2.thumbUnique === polish2.thumbTotal,
   polish2.thumbUnique + '/' + polish2.thumbTotal);
 check('staged screenshot state plausible for its scene',
   polish2.shotSane === true);
-check('night is bright twilight, lantern pool still reads',
-  polish2.cornerLum >= 85 && polish2.spotLum >= polish2.cornerLum,
+check('night is bright twilight, lantern pool reads with margin',
+  polish2.cornerLum >= 85 && polish2.spotLum >= polish2.cornerLum + 5,
   'corner ' + polish2.cornerLum + ' vs pool ' + polish2.spotLum);
 
 check('zero console/page errors', errors.length === 0, JSON.stringify(errors));

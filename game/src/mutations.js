@@ -65,15 +65,28 @@ PP.applyMutations = function(scene, rand){
   }
   for(var k=0; picked.length<scene.diffCount && k<order.length; k++)
     if(picked.indexOf(order[k])<0) picked.push(order[k]);
-  // GLYPH diffs must land on a badged prop (badges sit on even indices
-  // only — fewer, bigger, cleaner): swap kinds until the glyph target
-  // is badged, so the flipped badge is always actually drawn.
+  // GLYPH diffs must land on an IMPORTANT prop (hero excluded — it is
+  // never mutated): only important props carry a name plate with the
+  // glyph inside it, and supporting props carry no badge at all, so a
+  // glyph flip anywhere else would be invisible. Swap kinds so the
+  // glyph kind sits on a picked important prop; if none was picked,
+  // swap the glyph slot's target for an important prop outright.
   var glyphAt = kinds.indexOf('glyph');
-  if(glyphAt >= 0 && glyphAt < picked.length && picked[glyphAt] % 2 === 1){
-    for(var gm=0; gm<picked.length; gm++){
-      if(gm !== glyphAt && picked[gm] % 2 === 0){
-        var gtmp = kinds[glyphAt]; kinds[glyphAt] = kinds[gm]; kinds[gm] = gtmp;
-        break; } }
+  if(glyphAt >= 0 && glyphAt < picked.length){
+    var important = PP.importantIndices(scene)
+      .filter(function(i){ return i !== scene.heroIndex; });
+    if(important.indexOf(picked[glyphAt]) < 0){
+      var swapped = false;
+      for(var gm=0; gm<picked.length; gm++){
+        if(gm !== glyphAt && important.indexOf(picked[gm]) >= 0){
+          var gtmp = kinds[glyphAt]; kinds[glyphAt] = kinds[gm]; kinds[gm] = gtmp;
+          swapped = true; break; } }
+      if(!swapped && important.length){
+        var freeImp = important.filter(function(i){
+          return picked.indexOf(i) < 0; });
+        if(freeImp.length) picked[glyphAt] = freeImp[0];
+      }
+    }
   }
   scene.diffs = picked.map(function(idx, n){
     var kind = kinds[n % kinds.length];

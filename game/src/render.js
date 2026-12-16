@@ -32,6 +32,18 @@ PP.drawBackdropRaw = function(g, scene, ox, oy){
   sunGr.addColorStop(1, PP.shade(w.sun,-42));
   PP.circ(g, sx, sy, 26); PP.fillStroke(g, sunGr, 'rgba(90,70,30,.45)', 2);
   PP.circ(g, sx-8, sy-9, 6); g.fillStyle='rgba(255,255,255,.75)'; g.fill();
+  // directional god rays fanning down-right from the sun: one clear
+  // key-light direction for the whole panel (props shade to match),
+  // identical in both panels so it can never fake a difference
+  g.save(); g.translate(sx, sy);
+  for(var gr2=0;gr2<5;gr2++){ var ga = 0.32 + gr2*0.21;
+    var rayGr = g.createLinearGradient(0,0,Math.cos(ga)*430,Math.sin(ga)*430);
+    rayGr.addColorStop(0,'rgba(255,246,200,.20)');
+    rayGr.addColorStop(1,'rgba(255,246,200,0)');
+    g.fillStyle = rayGr;
+    PP.tri(g, 0, 0, Math.cos(ga)*430, Math.sin(ga)*430,
+           Math.cos(ga+0.085)*430, Math.sin(ga+0.085)*430); g.fill(); }
+  g.restore();
   // layered clouds: shaded belly, lit top, three puffs each — 10 bands
   // seeded across the full width incl. both top corners
   for(var c=0;c<6;c++){ var cx = ox + 30 + (c/5)*540 + (rand()-0.5)*36,
@@ -90,6 +102,13 @@ PP.drawBackdropRaw = function(g, scene, ox, oy){
   g.fillStyle = 'rgba(255,255,255,.55)';
   for(var s2=0;s2<8;s2++){ var px = ox+30+rand()*540;
     PP.tri(g, px-11, oy+160+rand()*10, px+11, oy+160+rand()*10, px, oy+140+rand()*8); g.fill(); }
+  // aerial perspective: a haze veil over the far ridge so it sits
+  // BEHIND the mid hills instead of on the same flat plane
+  var haze = g.createLinearGradient(0, oy+112, 0, oy+238);
+  haze.addColorStop(0,'rgba(240,248,255,.34)');
+  haze.addColorStop(0.65,'rgba(240,248,255,.13)');
+  haze.addColorStop(1,'rgba(240,248,255,0)');
+  g.fillStyle = haze; g.fillRect(ox, oy+112, PP.PANEL_W, 126);
   // mid hills: gradient + contour bands + two-tone tree line + lit houses
   var midGr = g.createLinearGradient(0, oy+200, 0, oy+300);
   midGr.addColorStop(0, PP.shade(w.mid, 26)); midGr.addColorStop(1, PP.shade(w.mid,-30));
@@ -234,6 +253,17 @@ PP.drawBackdropRaw = function(g, scene, ox, oy){
         PP.circ(g, fx+Math.cos(pa2)*3.4, fy-13+Math.sin(pa2)*3.4, 2.7);
         g.fillStyle=fc; g.fill(); }
       PP.circ(g, fx, fy-13, 2.2); g.fillStyle='#fff3b0'; g.fill(); } }
+  // warm light pool where the sun lands + a soft foreground shade
+  // band: the floor gains a lit centre and a near edge, never flat
+  var pool = g.createRadialGradient(ox+310, oy+292, 30, ox+310, oy+292, 330);
+  pool.addColorStop(0,'rgba(255,244,200,.22)');
+  pool.addColorStop(0.6,'rgba(255,244,200,.08)');
+  pool.addColorStop(1,'rgba(255,244,200,0)');
+  g.fillStyle = pool; g.fillRect(ox, oy+180, PP.PANEL_W, PP.PANEL_H-180);
+  var fgShade = g.createLinearGradient(0, oy+286, 0, oy+PP.PANEL_H);
+  fgShade.addColorStop(0,'rgba(30,24,60,0)');
+  fgShade.addColorStop(1,'rgba(30,24,60,.13)');
+  g.fillStyle = fgShade; g.fillRect(ox, oy+286, PP.PANEL_W, PP.PANEL_H-286);
   // barely-there vignette: bright clean panels, no dark corners
   var vg = g.createRadialGradient(ox+300, oy+172, 260, ox+300, oy+172, 440);
   vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(24,18,48,.10)');
@@ -260,18 +290,20 @@ PP.drawBackdrop = function(g, scene, ox, oy){
 // at a glance: gold star / pink heart / cyan diamond / green disc.
 PP.GLYPH_COLOURS = ['#f2c94c', '#f27ab0', '#4ad2e8', '#5fe08a'];
 
-// FEW, BIG labels: only the HERO and 4 front-row props carry a name
-// plate (13px, hero 15px — readable when the sheet shrinks to 400px).
-// The SAME indices are labelled on both panels and the name is locked
-// to the left panel's prop, so a label can never leak a difference
-// (no CRATE-vs-FISH giveaway) or point at the wrong object. Difference
-// targets are never labelled. Every other prop carries just its small
-// colour-coded glyph badge, so the GLYPH mutation stays visible while
-// the panel stays clean. Pills never stack or truncate.
+// FEW, BIG labels: only the HERO and 4 front-row IMPORTANT props carry
+// a name plate (13px, hero 15px — readable when the sheet shrinks to
+// 400px), and the colour-coded glyph lives ONLY inside those plates.
+// Supporting props carry no glyph badge at all — no floating discs
+// cluttering the panel. The SAME indices are labelled on both panels
+// and the name is locked to the left panel's prop, so a label can
+// never leak a difference (no CRATE-vs-FISH giveaway) or point at the
+// wrong object. Non-glyph difference targets are never labelled; the
+// GLYPH target always is (mutations.js steers it onto an important
+// prop), so its flipped glyph is always drawn, big, inside the pill.
+// Pills never stack or truncate.
 PP.LABEL_FONT_MIN = 13;
 PP.HERO_SCALE = 1.72;
-PP.MAX_LABELS_PER_PANEL = 5;
-PP.GLYPH_BADGE_R = 7.6; // fewer badges, each bigger and cleaner
+PP.GLYPH_BADGE_R = 7.6; // glyph disc radius inside the name pill
 PP.labelRect = function(g, prop, x, y, s, originX, hero){
   var font = hero ? 15 : PP.LABEL_FONT_MIN;
   g.save();
@@ -284,12 +316,22 @@ PP.labelRect = function(g, prop, x, y, s, originX, hero){
 };
 PP.labeledIndices = function(scene){
   var objects = scene.objects, heroIndex = scene.heroIndex;
-  var diffIdx = {};
-  (scene.diffs || []).forEach(function(d){ if(!d.extra) diffIdx[d.index] = true; });
+  var diffIdx = {}, glyphIdx = -1;
+  (scene.diffs || []).forEach(function(d){
+    if(d.extra) return;
+    if(d.kind === 'glyph') glyphIdx = d.index; else diffIdx[d.index] = true;
+  });
   var chosen = [heroIndex], names = {};
   names[objects[heroIndex].propId] = true;
+  // the GLYPH target is an important prop by construction and always
+  // keeps its plate — that plate's glyph is the difference
+  if(glyphIdx >= 0 && glyphIdx !== heroIndex &&
+     !names[objects[glyphIdx].propId]){
+    chosen.push(glyphIdx); names[objects[glyphIdx].propId] = true;
+  }
   objects.map(function(o,i){ return i; })
-    .filter(function(i){ return i !== heroIndex && !diffIdx[i]; })
+    .filter(function(i){ return i !== heroIndex && !diffIdx[i] &&
+                                 i !== glyphIdx; })
     .sort(function(a,b){ return objects[b].y - objects[a].y; })
     .forEach(function(i){
       if(chosen.length >= PP.MAX_LABELS_PER_PANEL) return;
@@ -370,90 +412,28 @@ PP.drawPropLabel = function(g, r){
   g.fillText((r.hero?'★ ':'')+r.prop.name, r.x + r.w/2 + 9.5, gy);
   g.restore();
 };
-// Glyph badge on every prop's shoulder: white-rimmed disc, colour+shape
-// code. This is what the GLYPH mutation flips — visible without a label.
-PP.drawGlyphBadge = function(g, x, y, r, glyph){
-  g.save();
-  PP.circ(g, x, y+2, r); g.fillStyle='rgba(16,11,38,.4)'; g.fill();
-  PP.circ(g, x, y, r);
-  PP.fillStroke(g,'rgba(28,22,52,.92)','rgba(255,248,230,.95)',1.8);
-  g.fillStyle = PP.GLYPH_COLOURS[glyph] || '#f2c94c';
-  var k = r/8;
-  if(glyph === 0){ PP.starPath(g, x, y, 6.4*k, 5, 0.5); g.fill(); }
-  else if(glyph === 1){ PP.heartPath(g, x, y + 1.3*k, 5*k); g.fill(); }
-  else if(glyph === 2){ PP.poly(g,[x,y-6.4*k,x+5.5*k,y,x,y+6.4*k,x-5.5*k,y]); g.fill(); }
-  else { PP.circ(g, x, y, 5*k); g.fill();
-    g.fillStyle='rgba(28,22,52,.92)'; PP.circ(g, x, y, 2.2*k); g.fill(); }
-  g.restore();
-};
-// Badges on HALF the props only (even indices, never the hero or a
-// labelled prop — those carry the glyph inside their name plate):
-// ~13 big clean badges per panel instead of 30 small busy ones.
-// GLYPH mutations are steered onto badged props in mutations.js.
+// Glyph carriers: ONLY the hero + important props, via the glyph disc
+// inside their name pill (drawPropLabel). There is deliberately no
+// floating badge painter any more — supporting props (and the EXTRA
+// prop) carry nothing, so the panel reads clean at thumbnail size.
+// GLYPH mutations are steered onto important props in mutations.js,
+// and Drifting Post only relocates a glyph diff between important
+// props (modes.js), so the flipped glyph is always drawn.
 PP.badgeIndices = function(scene){
-  var labelled = {};
-  PP.labeledIndices(scene).forEach(function(i){ labelled[i] = true; });
-  var out = [];
-  scene.objects.forEach(function(o, idx){
-    if(idx % 2 === 0 && idx !== scene.heroIndex && !labelled[idx]) out.push(idx);
-  });
-  // a GLYPH target is always badged, whatever its parity (also after
-  // Drifting Post relocates it) — among ~13 badges it never stands out
-  (scene.diffs || []).forEach(function(d){
-    if(d.kind === 'glyph' && !d.extra && out.indexOf(d.index) < 0)
-      out.push(d.index);
-  });
-  return out;
+  return PP.labeledIndices(scene);
 };
-PP.badgePos = function(o){
-  var sc = o.s;
-  return {x: o.x + (o.x < 300 ? 25 : -25) * sc, y: o.y - 50 * sc};
-};
-// Badge positions with a repulsion pass: badges never stack on each
-// other (audited across all 450 scenes in verify.mjs).
+// Carrier anchor positions (the labelled props' feet): audited across
+// all 450 scenes in verify.mjs — carriers are spaced, never stacked.
 PP.badgePositions = function(scene, objects){
-  var idxs = PP.badgeIndices(scene), pos = {};
-  idxs.forEach(function(idx){
-    var o = objects[idx] || scene.objects[idx];
-    pos[idx] = PP.badgePos(o);
+  var pos = {};
+  PP.badgeIndices(scene).forEach(function(idx){
+    var o = scene.objects[idx];
+    pos[idx] = {x: o.x, y: o.y};
   });
-  for(var pass = 0; pass < 24; pass++){
-    for(var i = 0; i < idxs.length; i++)
-      for(var j = i + 1; j < idxs.length; j++){
-        var a = pos[idxs[i]], b = pos[idxs[j]];
-        var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-        if(d > 0.01 && d < 20){
-          var push = (20 - d) / 2, ux = dx / d, uy = dy / d;
-          a.x -= ux * push; a.y -= uy * push;
-          b.x += ux * push; b.y += uy * push;
-        } else if(d <= 0.01){ b.x += 10; b.y -= 10; }
-      }
-    idxs.forEach(function(idx){
-      var q = pos[idx];
-      q.x = Math.max(12, Math.min(PP.PANEL_W - 12, q.x));
-      q.y = Math.max(12, Math.min(PP.PANEL_H - 12, q.y));
-    });
-  }
   return pos;
 };
 PP.drawPanelLabels = function(g, scene, objects, ox, oy, mirror){
   g.save(); g.beginPath(); g.rect(ox, oy, PP.PANEL_W, PP.PANEL_H); g.clip();
-  var badged = {};
-  PP.badgeIndices(scene).forEach(function(i){ badged[i] = true; });
-  var badgePos = PP.badgePositions(scene, objects);
-  objects.forEach(function(o, idx){
-    if(o.hidden) return;
-    if(idx >= scene.objects.length){ // EXTRA prop: badge it too
-      var px0 = mirror ? ox + (PP.PANEL_W - o.x) : ox + o.x;
-      PP.drawGlyphBadge(g, px0 + (o.x < 300 ? 25 : -25) * o.s,
-        oy + o.y - 50 * o.s, PP.GLYPH_BADGE_R, o.glyph);
-      return;
-    }
-    if(!badged[idx]) return;
-    var bp = badgePos[idx];
-    var px = mirror ? ox + (PP.PANEL_W - bp.x) : ox + bp.x;
-    PP.drawGlyphBadge(g, px, oy + bp.y, PP.GLYPH_BADGE_R, o.glyph);
-  });
   PP.layoutLabels(g, scene, objects, ox, oy, mirror)
     .forEach(function(r){ PP.drawPropLabel(g, r); });
   g.restore();
@@ -482,12 +462,24 @@ PP.drawPanelObjects = function(g, scene, objects, ox, oy, mirror){
                hx+Math.cos(ra2+0.16)*40*sc, hy-52*sc+Math.sin(ra2+0.16)*40*sc,
                hx+Math.cos(ra2+0.08)*88*sc, hy-52*sc+Math.sin(ra2+0.08)*88*sc);
         g.fill(); }
+      // cast shadow under the plinth, thrown with the key light
+      g.save(); g.translate(hx+16*sc, hy+9*sc); g.scale(1, 0.24);
+      var plinthShadow = g.createRadialGradient(0,0,2,0,0,58*sc);
+      plinthShadow.addColorStop(0,'rgba(28,22,58,.34)');
+      plinthShadow.addColorStop(1,'rgba(28,22,58,0)');
+      g.fillStyle = plinthShadow; PP.circ(g,0,0,58*sc); g.fill(); g.restore();
       PP.ell(g, hx, hy+4, 52*sc, 11*sc);
-      var plinth = g.createLinearGradient(0, hy-7*sc, 0, hy+15*sc);
-      plinth.addColorStop(0,'#ffe9a8'); plinth.addColorStop(1,'#d9a83b');
+      var plinth = g.createLinearGradient(hx-52*sc, hy-7*sc, hx+52*sc, hy+15*sc);
+      plinth.addColorStop(0,'#fff3c4'); plinth.addColorStop(0.45,'#ffe9a8');
+      plinth.addColorStop(1,'#c98f2b');
       PP.fillStroke(g, plinth, 'rgba(110,75,20,.65)', 2);
       PP.ell(g, hx, hy+3, 40*sc, 7.5*sc);
       g.strokeStyle='rgba(255,255,255,.65)'; g.lineWidth=1.8; g.stroke();
+      // bevel: lit top rim, shaded front lip — a turned-gold disc
+      g.beginPath(); g.ellipse(hx, hy+2, 50*sc, 10*sc, 0, Math.PI*1.05, Math.PI*1.95);
+      g.strokeStyle='rgba(255,255,240,.9)'; g.lineWidth=2.2; g.stroke();
+      g.beginPath(); g.ellipse(hx, hy+5, 50*sc, 10*sc, 0, Math.PI*0.08, Math.PI*0.92);
+      g.strokeStyle='rgba(120,80,20,.55)'; g.lineWidth=2.4; g.stroke();
     }
     PP.drawProp(g, prop, ox + o.x, oy + o.y, sc, {
       flip: o.flip, pattern: o.pattern, detail: !o.detailOff,
@@ -511,7 +503,7 @@ PP.drawPanelObjects = function(g, scene, objects, ox, oy, mirror){
   objects.forEach(function(o, idx){ if(idx !== scene.heroIndex) drawOne(o, idx); });
   if(objects[scene.heroIndex]) drawOne(objects[scene.heroIndex], scene.heroIndex);
   g.restore();
-  // glyph badges + few big labels on top, readable on the mirrored panel
+  // few big name plates (glyph inside) on top, readable mirrored
   PP.drawPanelLabels(g, scene, objects, ox, oy, mirror);
 };
 

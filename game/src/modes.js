@@ -66,11 +66,29 @@ PP.wanderOneDiff = function(G){
   var scene = G.scene;
   var open = scene.diffs.filter(function(d){ return !d.found && !d.extra; });
   if(!open.length) return false;
-  var diff = open[Math.floor(Math.random()*open.length)];
   var used = scene.diffs.map(function(d){ return d.index; });
-  var candidates = scene.objects.map(function(_,i){return i;})
-    .filter(function(i){ return used.indexOf(i) < 0; });
-  if(!candidates.length) return false;
+  // the hero is never mutated, even by drift; a GLYPH diff may only
+  // drift between IMPORTANT props (only they draw the glyph, inside
+  // their name pill), and other diffs never drift onto a labelled
+  // important prop, so the plates stay stable and fair
+  var important = PP.importantIndices(scene);
+  var candidatesFor = function(diff){
+    return scene.objects.map(function(_,i){return i;})
+      .filter(function(i){
+        if(used.indexOf(i) >= 0 || i === scene.heroIndex) return false;
+        return diff.kind === 'glyph'
+          ? important.indexOf(i) >= 0
+          : important.indexOf(i) < 0;
+      });
+  };
+  // pick a random open diff that actually has a legal new home
+  var diff = null, candidates = [];
+  var order = PP.shuffle(open, Math.random);
+  for(var oi=0; oi<order.length; oi++){
+    candidates = candidatesFor(order[oi]);
+    if(candidates.length){ diff = order[oi]; break; }
+  }
+  if(!diff) return false;
   // restore old target
   scene.rightObjects[diff.index] = Object.assign({}, scene.objects[diff.index]);
   diff.index = candidates[Math.floor(Math.random()*candidates.length)];

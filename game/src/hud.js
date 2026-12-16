@@ -269,10 +269,10 @@ PP.drawNightOverlay = function(g, G, ox, oy){
   // corners over a bright colourful world, so every prop stays visible
   // and comparable in both panels. Labels are redrawn over this
   // (game.js) so names/glyphs stay fair. No dark frame, ever.
-  g.fillStyle = 'rgba(38,42,110,.14)'; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
+  g.fillStyle = 'rgba(38,42,110,.11)'; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
   var gr = g.createRadialGradient(ox+mx,oy+my,70,ox+mx,oy+my,340);
   gr.addColorStop(0,'rgba(20,22,70,0)'); gr.addColorStop(0.45,'rgba(20,22,70,.14)');
-  gr.addColorStop(0.78,'rgba(18,20,64,.30)'); gr.addColorStop(1,'rgba(16,18,58,.44)');
+  gr.addColorStop(0.78,'rgba(18,20,64,.26)'); gr.addColorStop(1,'rgba(16,18,58,.38)');
   g.fillStyle = gr; g.fillRect(ox,oy,PP.PANEL_W,PP.PANEL_H);
   var nrand = PP.rng(G.scene.backdropSeed * 3 + 7);
   for(var ns=0;ns<54;ns++){ var nsx=ox+6+nrand()*588, nsy=oy+6+nrand()*190;
@@ -288,18 +288,20 @@ PP.drawNightOverlay = function(g, G, ox, oy){
     g.fillStyle=fglow; PP.circ(g,ffx,ffy,9); g.fill(); }
   // big warm pool of lantern light + double ring: the moving spot
   // reads instantly, comet-bright, without darkening the scene
-  var warm = g.createRadialGradient(ox+mx,oy+my,6,ox+mx,oy+my,128);
-  warm.addColorStop(0,'rgba(255,214,120,.58)'); warm.addColorStop(1,'rgba(255,214,120,0)');
-  g.fillStyle = warm; PP.circ(g,ox+mx,oy+my,118); g.fill();
-  PP.circ(g,ox+mx,oy+my,54); g.strokeStyle='rgba(255,228,94,.95)'; g.lineWidth=3.6; g.stroke();
-  PP.circ(g,ox+mx,oy+my,65); g.strokeStyle='rgba(255,228,94,.5)'; g.lineWidth=2.2;
+  var warm = g.createRadialGradient(ox+mx,oy+my,6,ox+mx,oy+my,156);
+  warm.addColorStop(0,'rgba(255,220,140,.72)');
+  warm.addColorStop(0.45,'rgba(255,214,120,.42)');
+  warm.addColorStop(1,'rgba(255,214,120,0)');
+  g.fillStyle = warm; PP.circ(g,ox+mx,oy+my,146); g.fill();
+  PP.circ(g,ox+mx,oy+my,62); g.strokeStyle='rgba(255,228,94,.95)'; g.lineWidth=3.6; g.stroke();
+  PP.circ(g,ox+mx,oy+my,74); g.strokeStyle='rgba(255,228,94,.5)'; g.lineWidth=2.2;
   g.setLineDash([7,7]); g.stroke(); g.setLineDash([]);
   // little lantern riding the top of the ring
-  PP.rr(g,ox+mx-8,oy+my-64,16,20,5);
+  PP.rr(g,ox+mx-8,oy+my-72,16,20,5);
   PP.fillStroke(g,'#ffe45e','rgba(40,30,60,.75)',2);
   g.strokeStyle='rgba(40,30,60,.75)'; g.lineWidth=2.4; g.beginPath();
-  g.arc(ox+mx,oy+my-64,6,Math.PI,0); g.stroke();
-  PP.starPath(g,ox+mx,oy+my-54,5,5,0.5); PP.fillStroke(g,'#e08a2e');
+  g.arc(ox+mx,oy+my-72,6,Math.PI,0); g.stroke();
+  PP.starPath(g,ox+mx,oy+my-62,5,5,0.5); PP.fillStroke(g,'#e08a2e');
   PP.pill(g,ox+222,oy+8,156,22,'rgba(42,42,110,.94)');
   PP.text(g,'★ LANTERN NIGHT',ox+300,oy+20,14,'#ffe45e','center');
   g.restore();

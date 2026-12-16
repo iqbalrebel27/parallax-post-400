@@ -8,7 +8,7 @@ var PP = window.PP;
 // [id, label, painter kind, variant, main colour, accent colour]
 PP.PROPS = [
  ['sailboat','SAILBOAT','boat',0,'#e05260','#fff4e0'],['lighthouse','LIGHTHOUSE','lighthouse',0,'#e05260','#ffffff'],
- ['anchor','ANCHOR','anchor',0,'#3d5a80','#98c1d9'],['shell','SHELL','shell',0,'#f2a8c0','#fff0f4'],
+ ['anchor','ANCHOR','anchor',0,'#2f6db3','#98c1d9'],['shell','SHELL','shell',0,'#f2a8c0','#fff0f4'],
  ['crab','CRAB','crab',0,'#e05260','#ffb3ab'],['fish','FISH','fish',0,'#3aa7c9','#bde8f5'],
  ['barrel','BARREL','barrel',0,'#a9713f','#6e4525'],['lantern','LANTERN','lantern',0,'#f2a65a','#ffe9b8'],
  ['kite','KITE','kite',0,'#7a5af8','#f2c94c'],['signpost','SIGNPOST','sign',0,'#a9713f','#f7d08a'],
@@ -19,7 +19,7 @@ PP.PROPS = [
  ['tent','TENT','tent',0,'#3d8b7a','#f2c94c'],['stump','STUMP','stump',0,'#a9713f','#d9b380'],
  ['fern','FERN','fern',0,'#3e9e5c','#b8e6a8'],['acorn','ACORN','acorn',0,'#c98a4b','#6e4525'],
  ['owlpost','OWL POST','owl',0,'#8a6aa8','#f2c94c'],['flower','FLOWER','flower',0,'#f27ab0','#ffe45e'],
- ['rock','ROCK','rock',0,'#8d99ae','#5d6b82'],['torch','TORCH','torch',0,'#f28c3b','#ffe45e'],
+ ['rock','ROCK','rock',0,'#7f9cc4','#4a6a9e'],['torch','TORCH','torch',0,'#f28c3b','#ffe45e'],
  ['beehive','BEEHIVE','beehive',0,'#f2c94c','#c98a2e'],['cactus','CACTUS','cactus',0,'#3e9e5c','#f27ab0'],
  ['camel','CAMEL','beast',0,'#d9a85c','#a9713f'],['dome','DOME','dome',0,'#3aa7c9','#f2e3c9'],
  ['teapot','TEAPOT','teapot',0,'#c95d8a','#ffe0ec'],['rug','RUG','rug',0,'#c0392b','#f2c94c'],
@@ -49,22 +49,22 @@ PP.PROPS = [
  ['sakura','SAKURA','tree',1,'#f2a8c0','#6e4525'],['pagoda','PAGODA','pagoda',0,'#c0392b','#3d3d5c'],
  ['bridge','BRIDGE','bridge',0,'#c0392b','#8a2a20'],['koi','KOI','fish',1,'#f28c3b','#ffffff'],
  ['bamboo','BAMBOO','bamboo',0,'#5da24a','#b8e6a8'],['fan','FAN','fan',0,'#f27ab0','#f2c94c'],
- ['fountain','FOUNTAIN','fountain',0,'#8d99ae','#5ec8e6'],['volcano','VOLCANO','volcano',0,'#6e4a3a','#f28c3b'],
- ['anvil','ANVIL','anvil',0,'#5d6b82','#98a8bc'],['hammer','HAMMER','hammer',0,'#8d99ae','#a9713f'],
+ ['fountain','FOUNTAIN','fountain',0,'#7fa8d9','#5ec8e6'],['volcano','VOLCANO','volcano',0,'#6e4a3a','#f28c3b'],
+ ['anvil','ANVIL','anvil',0,'#5d7ba8','#a8c4e8'],['hammer','HAMMER','hammer',0,'#86a8d9','#a9713f'],
  ['crystal','CRYSTAL','crystal',0,'#a88fd9','#e8e0ff'],['gate','GATE','gate',0,'#c0392b','#f2c94c'],
  ['moon','MOON','moon',0,'#f4f0d8','#d9c98a'],['globe','GLOBE','globe',0,'#3aa7c9','#5da24a'],
- ['castle','CASTLE','castle',0,'#b8c4d4','#7a5af8'],['cupcake','CUPCAKE','cupcake',0,'#f27ab0','#fff0f4'],
+ ['castle','CASTLE','castle',0,'#a9bdf0','#7a5af8'],['cupcake','CUPCAKE','cupcake',0,'#f27ab0','#fff0f4'],
  ['lollipop','LOLLIPOP','lollipop',0,'#e05260','#ffffff'],['ferris','FERRIS','ferris',0,'#f27ab0','#f2c94c'],
  ['crown','CROWN','crown',0,'#f2c94c','#e05260'],['hat','TOP HAT','hat',0,'#3d3d5c','#e05260'],
- ['well','WELL','well',0,'#8d99ae','#6e4525'],['gem','GEM','gem',0,'#3ad9c9','#d8fff8'],
+ ['well','WELL','well',0,'#84a3cc','#6e4525'],['gem','GEM','gem',0,'#3ad9c9','#d8fff8'],
  ['cave','CAVE','cave',0,'#5d4a6a','#2a1f3a'],['apple','APPLE TREE','tree',0,'#3e9e5c','#e05260'],
  ['pumpkin','PUMPKIN','pumpkin',0,'#f28c3b','#3e7d4c'],['tree','OAK','tree',3,'#e08a3b','#6e4525'],
  ['barn','BARN','house',2,'#c0392b','#ffffff'],['scarecrow','SCARECROW','scarecrow',0,'#f2c94c','#3d5a80'],
  ['jug','JUG','jar',1,'#3d8b7a','#f2e3c9'],['cart','CART','cart',0,'#a9713f','#f2c94c'],
  ['guitar','GUITAR','guitar',0,'#c98a4b','#6e4525'],['camera','CAMERA','camera',0,'#3d3d5c','#bde8f5'],
- ['violin','VIOLIN','guitar',1,'#a85a2e','#5d3418'],['statue','STATUE','statue',0,'#b8c4d4','#7a8a9e'],
+ ['violin','VIOLIN','guitar',1,'#a85a2e','#5d3418'],['statue','STATUE','statue',0,'#aec2e8','#6a86b8'],
  ['airship','AIRSHIP','airship',0,'#e05260','#f2c94c'],['peacock','PEACOCK','peacock',0,'#2a9d8f','#3aa7c9'],
- ['elephant','ELEPHANT','elephant',0,'#9aa8c9','#f2a8c0'],['carousel','CAROUSEL','carousel',0,'#f27ab0','#ffe45e'],
+ ['elephant','ELEPHANT','elephant',0,'#8fa8e0','#f2a8c0'],['carousel','CAROUSEL','carousel',0,'#f27ab0','#ffe45e'],
  ['pyramid','PYRAMID','pyramid',0,'#e8c87a','#c98a45'],['waterfall','WATERFALL','waterfall',0,'#5ec8e6','#ffffff'],
  ['greenhouse','GREENHOUSE','greenhouse',0,'#bde8d8','#3e9e5c'],['iceberg','ICEBERG','iceberg',0,'#e8f4fc','#7ab8e8'],
  ['totem','TOTEM','totem',0,'#c95d3b','#3aa7c9'],['piano','PIANO','piano',0,'#3d3d5c','#ffffff'],
@@ -1080,11 +1080,26 @@ PP.drawProp = function(g, prop, x, y, s, opts){
   var c1 = opts.alt || prop.c1, c2 = opts.alt ? PP.shade(opts.alt, 55) : prop.c2;
   g.save(); g.translate(x, y);
   if(opts.shadow !== 'off'){
-    // Natural footing, NOT a display plinth: a soft layered contact
+    // Natural footing, NOT a display plinth: a directional cast shadow
+    // thrown down-right from the key light, a soft layered contact
     // shadow (wide pool + dark core) + ground tuft, so props stand in
-    // the scene. Only the HERO gets a plinth (gold, in render.js) —
-    // a disc under every prop read as a shop-window shelf.
+    // the scene with real depth. Only the HERO gets a plinth (gold, in
+    // render.js) — a disc under every prop read as a shop-window shelf.
     var seed = Math.abs(Math.round(x*7 + y*13)) % 5;
+    g.save(); g.translate(15*s, 5.5*s); g.scale(1, 0.24);
+    var cast = g.createRadialGradient(0, 0, 2, 0, 0, 36*s);
+    cast.addColorStop(0, opts.shadow === 'glow'
+      ? 'rgba(224,82,96,.34)' : 'rgba(28,22,58,.30)');
+    cast.addColorStop(0.62, opts.shadow === 'glow'
+      ? 'rgba(224,82,96,.16)' : 'rgba(28,22,58,.15)');
+    cast.addColorStop(1, 'rgba(28,22,58,0)');
+    g.fillStyle = cast; PP.circ(g, 0, 0, 36*s); g.fill(); g.restore();
+    // warm bounce light pooling in front of the feet
+    g.save(); g.translate(-4*s, 6*s); g.scale(1, 0.26);
+    var bounce = g.createRadialGradient(0, 0, 1, 0, 0, 26*s);
+    bounce.addColorStop(0, 'rgba(255,242,205,.30)');
+    bounce.addColorStop(1, 'rgba(255,242,205,0)');
+    g.fillStyle = bounce; PP.circ(g, 0, 0, 26*s); g.fill(); g.restore();
     PP.ell(g, 4*s, 4*s, 29*s, 7*s);
     g.fillStyle = opts.shadow === 'glow' ? 'rgba(224,82,96,.55)' : 'rgba(30,25,55,.26)';
     g.fill();
@@ -1107,12 +1122,24 @@ PP.drawProp = function(g, prop, x, y, s, opts){
     // depth comes from the layered contact shadow + sheen (shadowBlur
     // per prop would halve the frame rate — measured, not guessed)
     painter(g, prop, {c1:c1, c2:c2, detail: opts.detail !== false});
-    // key-light sheen: a soft highlight kiss top-left of the body mass
+    // form shading, same key light for every prop (upper left): a
+    // bright sheen kiss on the lit side and a soft indigo shade mass
+    // low-right, so flat vector fills read as rounded, lit objects
+    // even at thumbnail size. Deterministic, identical in both panels.
     if(opts.shadow !== 'off'){
-      var sheen = g.createRadialGradient(-13,-46,2,-13,-46,30);
-      sheen.addColorStop(0,'rgba(255,255,255,.20)');
+      var sheen = g.createRadialGradient(-12,-47,1,-12,-47,27);
+      sheen.addColorStop(0,'rgba(255,255,255,.34)');
+      sheen.addColorStop(0.55,'rgba(255,255,255,.13)');
       sheen.addColorStop(1,'rgba(255,255,255,0)');
-      g.fillStyle = sheen; PP.ell(g,-13,-40,20,24); g.fill();
+      g.fillStyle = sheen; PP.ell(g,-12,-41,17,22); g.fill();
+      var formShade = g.createRadialGradient(13,-13,1,13,-13,24);
+      formShade.addColorStop(0,'rgba(24,18,54,.20)');
+      formShade.addColorStop(0.6,'rgba(24,18,54,.09)');
+      formShade.addColorStop(1,'rgba(24,18,54,0)');
+      g.fillStyle = formShade; PP.ell(g,13,-15,16,18); g.fill();
+      // crisp rim sparkle where the key light catches the top edge
+      PP.starPath(g,-15,-56,4.6,4,0.34);
+      g.fillStyle = 'rgba(255,255,255,.75)'; g.fill();
     }
   }
   if(opts.pattern){

@@ -18,27 +18,33 @@ gone. That one meter changes how brave you click, every second.
   hamlets), so no two neighbouring scenes share a composition
 - **124 prop families** — distinct silhouettes (proven by alpha-channel
   hash in `verify.mjs`), themed pools of 15–18 per world. Every scene
-  stages one **HERO prop at 1.72×** on a gold plinth with aura, sunburst
-  and sparkles; every other prop stands on natural footing (layered
-  contact shadow + ground tuft, no display plinth) and keeps an
-  anti-overlap clearing (audited: no clumps, twins never near each
-  other). Only the hero + 4 front props carry big name plates (13px,
-  hero 15px, zero overlaps, the same locked plates on both panels so a
-  label never leaks a difference); about half the props wear one big
-  colour-coded glyph badge (gold star / pink heart / cyan diamond /
-  green disc, repulsion-spaced so badges never stack) — clean, bright,
-  colourful panels in all 18 worlds (backdrop luminance audited, no
-  dark frames)
+  stages one **HERO prop at 1.72×** on a bevelled gold plinth with
+  aura, sunburst, cast shadow and sparkles; every other prop stands on
+  natural footing (directional cast shadow thrown from one key light,
+  layered contact shadow, warm bounce pool + ground tuft, no display
+  plinth) with form shading — lit sheen upper-left, soft indigo shade
+  low-right — and keeps an anti-overlap clearing (audited: no clumps,
+  twins never near each other). Only the hero + 4 front IMPORTANT
+  props carry big name plates (13px, hero 15px, zero overlaps, the
+  same locked plates on both panels so a label never leaks a
+  difference), and the colour-coded glyph (gold star / pink heart /
+  cyan diamond / green disc) lives ONLY inside those plates —
+  supporting props carry no badge at all. Backdrops layer god rays
+  from the sun, an aerial-perspective haze over the far ridge and a
+  warm light pool on the floor over gradient sky/hills/ground —
+  clean, bright, colourful panels in all 18 worlds (backdrop
+  luminance audited, no dark frames)
 - **4,380 differences** across the 450 scenes, in **14 mutation kinds**:
   vanished, extra, repainted, resized, mirrored, shifted, dotted,
-  detail-off, tilted, swapped, doubled, shadow, glyph (the glyph flips to
-  the opposite shape+colour, so it reads at a glance), haloed
+  detail-off, tilted, swapped, doubled, shadow, glyph (steered onto
+  an important prop, where it flips to the opposite shape+colour
+  inside its name plate, so it reads at a glance), haloed
 - **15 rule-changing modes** rotating by level: Curtain Call (right panel
   curtained 1.2s every 6s), Drifting Post (unfound differences relocate
   every 8s), Mirror Post, Lantern Night (bright twilight, stars,
   fireflies and a big crescent moon; a comet-bright lantern spotlight
-  drifts around your cursor and every prop stays visible, so
-  comparison stays fair), Express Rush,
+  drifts around your cursor over a wide warm light pool and every
+  prop stays visible, so comparison stays fair), Express Rush,
   Chain Postage, Fragile Parcel, Festival Post (+2 differences), Loupe
   Lens, Flash Memory (frosted scene, stamp from memory), Echo Sonar,
   Sepia Post, Panel Swap (the panels trade sides every 12s), Double
@@ -71,8 +77,10 @@ rings appear on both panels; the centre counter shows how many remain).
 `node verify.mjs` (headless Chrome) checks the counts from the code,
 hashes all 124 prop silhouettes, 18 mascot silhouettes and all 180
 postcard thumbnails for uniqueness, audits all 4,380 differences,
-proves ≤5 big locked labels per panel with zero overlaps or leaks and
-~13 never-stacked glyph badges in all 450 scenes, checks prop spacing,
+proves ≤5 big locked labels per panel with zero overlaps or leaks,
+glyphs only inside those hero/important plates (zero badges on
+supporting props, every glyph target an important prop) in all 450
+scenes, checks prop spacing,
 twin separation, every world's backdrop brightness and the twilight
 lantern pool from real canvas pixels, takes the 4 screenshots from real
 renders (`?shot=1..4`), and plays with real input: correct/wrong
